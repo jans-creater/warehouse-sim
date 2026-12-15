@@ -26,3 +26,6 @@ tmp/
 # 本地看板进度与个人草稿
 docs/plan/.board-state.local
 *.local.md
+
+# WorkBuddy 本地项目数据（不随仓库公开）
+.workbuddy/
