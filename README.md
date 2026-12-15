@@ -64,6 +64,14 @@
 
 完整逐日排期见 [`docs/plan/三周排期与提交清单.md`](docs/plan/三周排期与提交清单.md)，提交台账见 [`docs/submissions/README.md`](docs/submissions/README.md)。
 
+## 仓库流程入口
+
+- **Issues**（已预建 22 个：提交 12 个 + 功能 8 个 + 明确不做 2 个，分布在 3 个 Milestone）：<https://github.com/jans-creater/warehouse-sim/issues>
+- **Pull requests**（全部改动经 PR 合并，`main` 禁止直推）：<https://github.com/jans-creater/warehouse-sim/pulls>
+- **Actions**（每个 PR 自动跑 `npm test`）：<https://github.com/jans-creater/warehouse-sim/actions>
+- **Tags / Releases**（`v0.1.0` → `v0.2.0` → `v1.0.0-rc.1` → `v1.0.0` → `v1.0.1`）：<https://github.com/jans-creater/warehouse-sim/tags>
+- 分支命名：`feat/<scope>`、`fix/<scope>`、`docs/<scope>`、`chore/<scope>`；PR 描述写 `Closes #编号`，合并方式统一 **Rebase and merge**。
+
 ## 技术栈与选型理由
 
 | 层 | 选择 | 理由 | 对应已学内容 |
