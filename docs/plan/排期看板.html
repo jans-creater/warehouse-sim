@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>warehouse-sim · 三周排期看板</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --ink:#1c2733; --sub:#5b6b7c; --line:#e3e8ee;
+    --accent:#0f7b6c; --accent-soft:#e6f4f1; --warn:#b45309; --warn-soft:#fef3e2;
+    --crit:#b42318; --crit-soft:#fdecea; --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+  h1{font-size:24px;margin:0 0 4px;letter-spacing:.2px}
+  .sub{color:var(--sub);font-size:13.5px}
+  .count{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:13px;color:var(--sub);box-shadow:var(--shadow)}
+  .count b{font-size:22px;color:var(--accent);margin:0 3px;font-variant-numeric:tabular-nums}
+  .bar{position:sticky;top:0;z-index:5;background:rgba(244,246,248,.92);backdrop-filter:blur(6px);padding:10px 0 12px;margin-bottom:8px}
+  .bar-in{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow)}
+  .track{flex:1;height:10px;background:#eaeef3;border-radius:99px;overflow:hidden}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,#12a18b,#0f7b6c);border-radius:99px;transition:width .25s}
+  .pct{font-size:13px;color:var(--sub);min-width:120px;text-align:right;font-variant-numeric:tabular-nums}
+  .reset{margin-left:6px;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer}
+  .reset:hover{border-color:#c9d2dc;color:var(--ink)}
+  .nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 26px}
+  .node{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:var(--shadow)}
+  .node .n{font-weight:700;color:var(--accent)}
+  .node .d{color:var(--sub)}
+  .node .t{display:block;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .node.done{border-color:#a8ded3;background:var(--accent-soft)}
+  .node.done .n{color:#0b6154}
+  .week-title{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+  .week-title h2{font-size:17px;margin:0}
+  .week-title span{font-size:12.5px;color:var(--sub)}
+  .day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;margin-bottom:12px;box-shadow:var(--shadow);position:relative}
+  .day.today{border:2px solid var(--accent);background:#fbfffd}
+  .day-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  .date{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+  .dow{color:var(--sub);font-size:13px}
+  .badge{font-size:12px;border-radius:99px;padding:2px 9px;border:1px solid var(--line);color:var(--sub);background:#fafbfc}
+  .badge.crit{color:var(--crit);background:var(--crit-soft);border-color:#f6c9c4;font-weight:600}
+  .badge.soft{color:var(--warn);background:var(--warn-soft);border-color:#f3d7ae}
+  .badge.today{color:#0b6154;background:var(--accent-soft);border-color:#a8ded3;font-weight:600}
+  .hours{margin-left:auto;font-size:12.5px;color:var(--sub)}
+  ul.tasks{list-style:none;margin:0;padding:0}
+  ul.tasks li{display:flex;gap:9px;align-items:flex-start;padding:4px 0}
+  ul.tasks input{margin:4px 0 0;width:16px;height:16px;accent-color:var(--accent);flex:none;cursor:pointer}
+  ul.tasks label{cursor:pointer;flex:1}
+  ul.tasks li.checked label{color:#8a97a6;text-decoration:line-through}
+  .goal{margin:8px 0 0;font-size:12.5px;color:var(--sub);background:#f8fafb;border-left:3px solid #cfd8e3;border-radius:0 8px 8px 0;padding:6px 10px}
+  .goal b{color:var(--ink)}
+  footer{margin-top:28px;font-size:12.5px;color:var(--sub);text-align:center}
+  @media (max-width:560px){.hours{margin-left:0;width:100%}.wrap{padding:18px 12px 40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>warehouse-sim · 三周排期看板</h1>
+      <div class="sub">《项目生产实训1》题目一 · 智慧仓储任务调度与路径规划 · 1 人独立完成 · 2026-12-15 → 12-31</div>
+    </div>
+    <div class="count">距终期答辩还有 <b id="days">–</b> 天 · 共 <b id="total">–</b> 项</div>
+  </header>
+
+  <div class="bar">
+    <div class="bar-in">
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="pct" id="pct">已完成 0 / 0</div>
+      <button class="reset" id="reset" title="清空本机勾选进度">重置勾选</button>
+    </div>
+  </div>
+
+  <div class="nodes" id="nodes"></div>
+  <div id="weeks"></div>
+
+  <footer>勾选进度保存在本浏览器 localStorage（键：warehouse-sim-board）。完整说明见 <code>docs/plan/三周排期与提交清单.md</code>。</footer>
+</div>
+
+<script>
+const NODES = [
+  {n:'提交01', d:'12/14 一（12/15 补交）', t:'项目立项包'},
+  {n:'提交02', d:'12/15 二', t:'调研原始材料包'},
+  {n:'提交03', d:'12/16 三', t:'需求与问题分析包'},
+  {n:'提交04', d:'12/17 四', t:'周报1 + 设计V1 + 答辩'},
+  {n:'提交05', d:'12/21 一', t:'工程基线包 · v0.1.0'},
+  {n:'提交06', d:'12/22 二', t:'核心模块开发包'},
+  {n:'提交07', d:'12/23 三', t:'可运行原型包'},
+  {n:'提交08', d:'12/24 四', t:'周报2 + 中期答辩 · v0.2.0'},
+  {n:'提交09', d:'12/28 一', t:'测试与优化包 · v1.0.0-rc.1'},
+  {n:'提交10', d:'12/29 二', t:'交叉互测报告包'},
+  {n:'提交11', d:'12/30 三', t:'最终交付候选包 · v1.0.0'},
+  {n:'提交12', d:'12/31 四', t:'终期答辩 + 最终成果包'}
+];
+
+const WEEKS = [
+  {
+    title:'第 1 周 · 需求与方案', range:'12/15 二（今晚）→ 12/17 四',
+    days:[
+      {id:'d1215', date:'12-15', dow:'周二 · 第 2 次课', badges:[{t:'今晚 · 交 01(补) + 02', c:'crit'},{t:'第一次 PR', c:'soft'}], hours:'2.5~3 h', today:true,
+       tasks:['读 README、三周计划 §0~§2、git 工作流；浏览器打开仓库确认可见','提交01（补交）：核对姓名学号、按学校模板导出；用文末话术给老师发一句说明','提交02（今天）：通读成稿 → 把"调研方法局限"改成自己的话 → 挑 3 条最想引用的来源 → 在纪要里补 2 条"如果我能去现场想看什么"','第一次 PR：docs/submission-02-my-notes → commit → push → 开 PR → 勾自查 → Rebase and merge → 本地 pull'],
+       goal:'判据：01/02 已交；PR 列表有 1 条 Merged；git log 能看到你的 commit'},
+      {id:'d1216', date:'12-16', dow:'周三 · 第 3 次课', badges:[{t:'交 03', c:'crit'}], hours:'课前 0.5 h + 课后 2~2.5 h',
+       tasks:['课前：读 docs/templates/03-需求与问题分析包模板.md 的"写什么/判据"；把 02 的 3 个痛点各写成一句问题','建 03-需求与问题分析包.md：角色场景表、需求清单','真伪需求辨析表 + 问题清单与优先级（聚焦 2 个问题，其余写"不解决"）','量化指标与基线表 + FR-B/FR-E 验收标准表（每个 FR 至少 1 条可测判据）','自查清单 → 分支 docs/submission-03 → PR → merge → 交'],
+       goal:'判据：03 里没有"更快/更智能/更方便"这类词；每条 FR-B 都有验证方式；说得出聚焦的 2 个问题和不做的 3 类事'},
+      {id:'d1217', date:'12-17', dow:'周四 · 第 4 次课', badges:[{t:'交 04 + 周报1 答辩', c:'crit'},{t:'课后 24h 内补记录', c:'soft'}], hours:'12/16 晚 0.5 h + 课前 1.5 h',
+       tasks:['12/16 晚：读技术方案蓝图，圈出 3 处不同意/看不懂的地方','写 docs/design/系统设计文档V1.md（功能结构图、架构图、状态图、接口表、数据模型、选型理由、需求对应矩阵）—— 图要亲手画一遍','做 8 页答辩 PPT（大纲见 docs/templates/04 模板 §3）','写 周报1.md → PR docs/submission-04 → 答辩前交演示版','课后 24h 内：docs/meetings/周报1-答辩记录.md → PR docs/w1-defense-notes'],
+       goal:'判据：PPT 每页脱稿讲 40 秒；能答"1 个人怎么分工""指标怎么测""为什么不做多车"'}
+    ]
+  },
+  {
+    title:'第 2 周 · 核心开发与原型集成', range:'12/18 五 → 12/24 四（代码全部提前到周末）',
+    days:[
+      {id:'d1218', date:'12-18', dow:'周五 · 无课', badges:[{t:'补技能 + 工程基线（提前）', c:'soft'}], hours:'2.5~3 h',
+       tasks:['30 min 新技能：node:test 写 1 个 1+1===2 的测试跑通；在 lesson-14 上试 express.static','自己敲环境：npm init -y → 改 package.json（type module、scripts）→ npm install express → git status 看不到 node_modules','骨架：config/default.json、src/core/constants.js、src/server.js（GET /health）、src/public 占位页','补 README"快速开始"V0.1；分支 feat/project-skeleton → PR（Closes 提交05 issue）→ CI 绿 → merge'],
+       goal:'判据：/health 返回 {"ok":true}；PR 上 CI 绿勾；git status 干净'},
+      {id:'d1219', date:'12-19', dow:'周六 · 无课', badges:[{t:'FR-B-02 + FR-B-01', c:''}], hours:'5~6 h',
+       tasks:['读技术方案蓝图 §3 数据模型、§5 接口契约、§6 路径规划','FR-B-02：data/maps/default.json（12×10）+ src/core/map.js + router.js 的 BFS plan(start,goal)','tests/router.test.js ≥8 例全绿 → feat/fr-b-02-router → PR → merge','FR-B-01：src/core/taskQueue.js（优先级、from→to 去重、容量 50、空/满/null）+ tests/taskQueue.test.js ≥8 例 → feat/fr-b-01-task-queue → PR → merge','写 docs/debug-log.md 第 1 条真实 bug（现象→定位→根因→修法→验证）'],
+       goal:'判据：npm test ≥ 16 例全绿；两个 PR 已合并；当天 ≥ 4 个 commit'},
+      {id:'d1220', date:'12-20', dow:'周日 · 无课', badges:[{t:'FR-B-03 + FR-B-05 + 提交05 文档', c:''}], hours:'5 h',
+       tasks:['FR-B-03：carrier.js、scheduler.js、simEngine.js（纯 tick 推进）；状态机 5 状态 + 中断回待命 + 避让 + 到站停靠；tests/scheduler.test.js ≥8 例 → feat/fr-b-03-scheduler → PR → merge','FR-B-05：scripts/measure-baseline.js（5 轮×1000 次测 plan/tick 开销）+ config 常量定值；docs/benchmark/基准测定-原始记录.md → feat/fr-b-05-baseline → PR → merge','写 05-工程基线包.md（环境记录、依赖清单与许可、骨架说明、接口设计、配置项、首次运行记录+commit）','全量 npm test 记数量与耗时；debug-log 补到 2 条'],
+       goal:'判据：npm test ≥ 24 例全绿；脚本输出表格；状态机 5 条转移都有测试'},
+      {id:'d1221', date:'12-21', dow:'周一 · 第 5 次课', badges:[{t:'交 05 · v0.1.0', c:'crit'}], hours:'早 0.5 h + 晚 2 h',
+       tasks:['早：git tag -a v0.1.0 → push；确认 05 包齐全 → 交 05','晚：写 06-核心模块开发包.md（功能—模块—接口对应表、单测记录、接口变更说明、AI 使用及验证）','晚：完善 debug-log 典型调试记录（至少 1 条完整）','晚：分支 docs/submission-06 → PR → merge（明早交）','晚：预习看板接口（蓝图 §8）'],
+       goal:'判据：v0.1.0 在 Tags 页面可见；06 的 5 项材料齐全'},
+      {id:'d1222', date:'12-22', dow:'周二 · 第 6 次课', badges:[{t:'交 06 + FR-B-04 看板', c:'crit'}], hours:'课后 2.5 h',
+       tasks:['交 06（若昨晚未 merge 先 merge）','docs/design/接口设计.md：GET /api/state、POST /api/tasks、/api/run、/api/step、/api/reset、/api/stats','src/server.js：express.json、static、路由；setInterval(tick, kStepMs)；队列空自动停表','src/public：第 1 行"当前任务 + 状态"；第 2 行"进度 done/total + 累计完成"；栅格地图 + 队列 + 按钮；500ms fetch 轮询','分支 feat/fr-b-04-dashboard → PR → merge；手动验收刷新延迟与一致性'],
+       goal:'判据：状态变化 ≤2 个刷新周期内显示；页面进度与后端事件一致'},
+      {id:'d1223', date:'12-23', dow:'周三 · 第 7 次课', badges:[{t:'交 07 可运行原型包', c:'crit'}], hours:'课后 2~2.5 h',
+       tasks:['npm start 跑演示数据（12 条含 2 重复）；截图 3 张（已入队待命 / 执行中 / 全部完成）+ 录屏 15~30 s → 07/evidence/','填 docs/submissions/07-可运行原型包/自测表.md（FR-B-01~05 逐条：步骤/预期/实际/证据/结论）；已知问题清单；完成度统计','同一批 10 条任务连续跑 3 次，记结果','更新 README 复现步骤；写 07 包说明；PR docs/submission-07 → merge → 交 07'],
+       goal:'判据：别人按 README 从零 npm install && npm start 能看到完整演示；3 次结果一致'},
+      {id:'d1224', date:'12-24', dow:'周四 · 第 8 次课', badges:[{t:'交 08 + 周报2 中期答辩 · v0.2.0', c:'crit'}], hours:'12/23 晚 1.5 h + 课前；课后 24h 内 20 min',
+       tasks:['系统设计文档V2.md（接口与实现对齐、状态图一致、计划→已实现/未实现）','周报2 + 自测报告 + 功能完成矩阵（FR×模块×测试×证据）；答辩 PPT 8~10 页','git tag -a v0.2.0 → push；PR docs/submission-08 → merge → 答辩前交演示版','课后 24h 内：docs/meetings/周报2-答辩记录.md + 整改清单 → PR → merge'],
+       goal:'判据：现场 npm start 跑完整流程且 3 次一致；每个 FR-B 说得出文件/函数/测试/截图'}
+    ]
+  },
+  {
+    title:'第 3 周 · 扩展冲刺、互测整改与交付', range:'12/25 五 → 12/31 四（12/26-27 周末必须完成 09 包）',
+    days:[
+      {id:'d1225', date:'12-25', dow:'周五 · 无课', badges:[{t:'FR-E-01 + FR-E-03（保底）', c:'soft'}], hours:'2.5 h',
+       tasks:['FR-E-01：SimEngine.autoDispatch(rounds) / stop()：N 轮自动停（ROUNDS_DONE）、可中止（ABORTED）；页面轮数输入 + 一键自动调度 + 停止按钮；tests/autoDispatch.test.js ≥3 例 → PR','FR-E-03：src/core/stats.js summary(records)（总任务/总耗时/平均/最长/最短）；页面统计卡；tests/stats.test.js ≥4 例 → PR','更新 README 功能范围状态表'],
+       goal:'判据：rounds=3 零干预跑完自动停；统计与手算一致'},
+      {id:'d1226', date:'12-26', dow:'周六 · 无课', badges:[{t:'FR-E-05 冲刺（18:00 果断取舍）', c:'soft'}], hours:'5 h',
+       tasks:['Router 支持 algorithm: bfs | astar（配置/接口可切换）；A* 用曼哈顿启发 + 开放列表按 f 排序','动态障碍：POST /api/obstacles → 下一步被占 → AVOIDING → 重规划 → REPLANNED → EXECUTING；无路回 IDLE','scripts/compare-algorithms.js：同图同 50 任务×3 次 → docs/benchmark/双算法对比.md（路径长度、耗时、explored、成功率、代价说明）','tests/router-astar.test.js + 重规划用例；PR feat/fr-e-05-replan-astar'],
+       goal:'判据：能演示"插入障碍→避让→绕行→完成"；对比表 3 次真实数据。做不到就不合并、如实写未完成'},
+      {id:'d1227', date:'12-27', dow:'周日 · 无课', badges:[{t:'互测方案 + 候选版 + 09 包', c:'crit'}], hours:'5 h',
+       tasks:['互测方案.md、测试用例集.md（≥20 条，FR-B 每条≥3 条）、互测检查单.md、测试环境与数据说明.md → docs/submissions/09-测试与优化包/','基准记录再跑 3 次并记录波动','按用例集回归自测，填"实际"列；冒出的 bug 走 fix/* PR','更新 README（新接口/切换算法/自动调度/复现步骤）与 CHANGELOG','PR docs/submission-09 → merge → git tag -a v1.0.0-rc.1 → push'],
+       goal:'判据：用例集 ≥20 条且 FR-B 每条 ≥3 条；别组按 README 5 分钟内能跑起来'},
+      {id:'d1228', date:'12-28', dow:'周一 · 第 9 次课', badges:[{t:'交 09 测试与优化包 · v1.0.0-rc.1', c:'crit'}], hours:'晚 2.5 h',
+       tasks:['早：确认 09 包齐全 → 交 09','晚：准备明天外出测 3 组的记录表（组名、tag、环境、用例结果、缺陷+证据）','晚：熟悉另外三组题目与验收清单（老师公布分组后）','晚：补齐 docs/AI使用记录.md（写代码阶段的 AI 使用别漏）'],
+       goal:'判据：记录表模板齐；AI 记录没有空档'},
+      {id:'d1229', date:'12-29', dow:'周二 · 第 10 次课', badges:[{t:'交 10 交叉互测报告包', c:'crit'}], hours:'晚 2.5~3 h',
+       tasks:['白天：每测一条就记 步骤/预期/实际/证据/严重级别；被别组测时逐条确认 接受/部分接受/不接受 + 理由','晚：整理 3 份外出记录 + 3 份来组反馈 + 缺陷清单与证据','晚：写整改回复；能今晚修的用 fix/* 分支修掉（P0 优先）','晚：写 互测报告.md → PR docs/submission-10 → merge','晚：开始写 总结报告 初稿（先搭章节 + 写"设计与实现"）'],
+       goal:'判据：每个缺陷都能复现、有证据；没有"测了没记录"的组'},
+      {id:'d1230', date:'12-30', dow:'周三 · 第 11 次课', badges:[{t:'交 11 最终交付候选包 · v1.0.0', c:'crit'}], hours:'早 1 h + 晚 2.5~3 h',
+       tasks:['早：修互测 P0/P1 缺陷 → 同一功能连续 3 次回归记录 → 缺陷整改闭环表 → git tag -a v1.0.0 → push','早：PR docs/submission-11 → merge → 交 11','晚：总结报告写到 ≥3000 字（7 章结构；代码片段 ≤4 处×≤5 行；配图 4~6 张；参考文献 ≥5 条 GB/T 7714）','晚：答辩 PPT 终稿（10~12 页）+ 演示脚本.md（每条 FR 30~45 秒）'],
+       goal:'判据：3 次回归一致；总结报告字数/参考文献/代码片段/配图合规；PPT 8 分钟内讲完'},
+      {id:'d1231', date:'12-31', dow:'周四 · 第 12 次课', badges:[{t:'终期答辩 + 交 12 最终成果包', c:'crit'},{t:'课后 24h 内归档', c:'soft'}], hours:'早 + 课后 24 h 内',
+       tasks:['早：12-课程最终成果包（周报3、总结报告终稿、最终设计文档、测试与互测索引、原始数据与图表、个人贡献说明、答辩问题记录）→ PR docs/submission-12 → merge → 答辩前交演示版','答辩：带 v1.0.0 现场 npm install && npm start；按 FR 清单逐条演示 + 现场操作；连续 3 次复现','课后 24h 内：补答辩问题及最终修改记录；如有代码改动打 v1.0.1 → 交归档修订版'],
+       goal:'判据：每项验收都能当场演示；答辩问题记录完整；仓库 Releases 有 v1.0.0 说明'}
+    ]
+  }
+];
+
+const KEY='warehouse-sim-board';
+let saved={};
+try{ saved=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){ saved={}; }
+
+const flat=WEEKS.flatMap(w=>w.days.flatMap(d=>d.tasks.map((t,i)=>({id:d.id+'-'+i,t}))));
+const totalEl=document.getElementById('total');
+totalEl.textContent=flat.length;
+
+// 距终期答辩
+const now=new Date();
+let end=new Date(now.getFullYear(),11,31,23,59,59);
+if(now>end){ end=new Date(now.getFullYear()+1,11,31,23,59,59); }
+document.getElementById('days').textContent=Math.max(0,Math.ceil((end-now)/86400000));
+
+// 渲染节点条
+const nodesEl=document.getElementById('nodes');
+NODES.forEach((n,idx)=>{
+  const d=document.createElement('div');
+  d.className='node'; d.dataset.node=idx;
+  d.innerHTML='<span class="n">'+n.n+'</span> <span class="d">'+n.d+'</span><span class="t">'+n.t+'</span>';
+  nodesEl.appendChild(d);
+});
+
+// 渲染周与日
+const weeksEl=document.getElementById('weeks');
+WEEKS.forEach(w=>{
+  const wt=document.createElement('div'); wt.className='week-title';
+  wt.innerHTML='<h2>'+w.title+'</h2><span>'+w.range+'</span>';
+  weeksEl.appendChild(wt);
+  w.days.forEach(d=>{
+    const card=document.createElement('div');
+    card.className='day'+(d.today?' today':'');
+    const head=document.createElement('div'); head.className='day-head';
+    let h='<span class="date">'+d.date+'</span><span class="dow">'+d.dow+'</span>';
+    (d.badges||[]).forEach(b=>{ h+='<span class="badge '+(b.c||'')+'">'+b.t+'</span>'; });
+    if(d.today) h+='<span class="badge today">今天</span>';
+    h+='<span class="hours">'+d.hours+'</span>';
+    head.innerHTML=h; card.appendChild(head);
+    const ul=document.createElement('ul'); ul.className='tasks';
+    d.tasks.forEach((t,i)=>{
+      const id=d.id+'-'+i;
+      const li=document.createElement('li'); if(saved[id]) li.classList.add('checked');
+      const cb=document.createElement('input'); cb.type='checkbox'; cb.id='cb-'+id; cb.checked=!!saved[id];
+      const lb=document.createElement('label'); lb.htmlFor='cb-'+id; lb.textContent=t;
+      cb.addEventListener('change',()=>{ saved[id]=cb.checked; if(!cb.checked) delete saved[id]; localStorage.setItem(KEY,JSON.stringify(saved)); li.classList.toggle('checked',cb.checked); update(); });
+      li.appendChild(cb); li.appendChild(lb); ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    const g=document.createElement('div'); g.className='goal'; g.innerHTML=d.goal; card.appendChild(g);
+    weeksEl.appendChild(card);
+  });
+});
+
+function update(){
+  const done=flat.filter(f=>saved[f.id]).length;
+  const p=flat.length?Math.round(done/flat.length*100):0;
+  document.getElementById('fill').style.width=p+'%';
+  document.getElementById('pct').textContent='已完成 '+done+' / '+flat.length+'（'+p+'%）';
+  NODES.forEach((n,idx)=>{
+    const el=nodesEl.querySelector('[data-node="'+idx+'"]');
+    const day=WEEKS.flatMap(w=>w.days).find(d=>d.id==='d'+(n.n==='提交01'?'1215':n.n==='提交02'?'1215':n.n==='提交03'?'1216':n.n==='提交04'?'1217':n.n==='提交05'?'1221':n.n==='提交06'?'1222':n.n==='提交07'?'1223':n.n==='提交08'?'1224':n.n==='提交09'?'1228':n.n==='提交10'?'1229':n.n==='提交11'?'1230':'1231'));
+    const all=day?day.tasks.every((_,i)=>saved[day.id+'-'+i]):false;
+    if(el) el.classList.toggle('done',all);
+  });
+}
+document.getElementById('reset').addEventListener('click',()=>{
+  if(!confirm('确定清空本机勾选进度？')) return;
+  saved={}; localStorage.removeItem(KEY);
+  document.querySelectorAll('ul.tasks input').forEach(cb=>{ cb.checked=false; cb.closest('li').classList.remove('checked'); });
+  update();
+});
+update();
+</script>
+</body>
+</html>
