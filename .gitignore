@@ -1,0 +1,28 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+*.log
+npm-debug.log*
+
+# 环境与密钥（本课程不应出现任何密钥；出现即视为事故）
+.env
+.env.*
+*.pem
+*.key
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 运行期生成（截图、录屏除外；基准原始输出放 docs/benchmark/ 并提交）
+data/runtime/
+tmp/
+*.tmp
+
+# 本地看板进度与个人草稿
+docs/plan/.board-state.local
+*.local.md

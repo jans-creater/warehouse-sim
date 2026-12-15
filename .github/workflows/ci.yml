@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 12/18 工程骨架建立（出现 package.json）前自动跳过；之后每次 PR 都会跑 npm test
+      - name: Install & test (if package.json exists)
+        run: |
+          if [ -f package.json ]; then
+            npm install --no-audit --no-fund
+            npm test --if-present
+          else
+            echo "package.json 尚未建立（第 1 周文档阶段），跳过测试。"
+          fi
