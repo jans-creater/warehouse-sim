@@ -145,6 +145,9 @@ warehouse-sim/
 | [`docs/submissions/README.md`](docs/submissions/README.md) | 12 次提交台账：材料清单、状态、仓库位置 |
 | [`docs/submissions/01-项目立项包/`](docs/submissions/01-项目立项包/) | 提交01 成稿 |
 | [`docs/submissions/02-调研原始材料包/`](docs/submissions/02-调研原始材料包/) | 提交02 成稿 + 参考资料清单 |
+| [`docs/submissions/03-需求与问题分析包/`](docs/submissions/03-需求与问题分析包/) | 提交03：需求与问题分析包 |
+| [`docs/submissions/04-周报1与调研设计包/`](docs/submissions/04-周报1与调研设计包/) | 提交04：周报1、调研报告、8 页答辩 PPT、个人贡献记录 |
+| [`docs/design/系统设计文档V1.md`](docs/design/系统设计文档V1.md) | 系统设计文档 V1 + 4 张设计图（`docs/design/assets/`） |
 | [`docs/templates/`](docs/templates/) | 个人贡献记录、周报、答辩记录、自测/回归表、提交03/04 模板 |
 | [`docs/AI使用记录.md`](docs/AI使用记录.md) | AI 工具、介入环节、验证方式台账（课程合规要求） |
 
