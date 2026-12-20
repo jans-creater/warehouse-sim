@@ -7,8 +7,9 @@
 // 纯逻辑：不读时钟以外的外部状态（costMs 用 performance.now() 仅作统计，不影响路径）。
 import { CONFIG } from './constants.js';
 
-/** 把障碍集合统一成 Set<"r,c">：支持 Set<"r,c"> 或 [{r,c}] 或空 */
+/** 把障碍集合统一成 Set<"r,c">：Set<"r,c"> 直接复用引用（动态增删立刻生效），数组则转成新 Set */
 function toObstacleKeys(obstacles) {
+  if (obstacles instanceof Set) return obstacles;
   const keys = new Set();
   if (!obstacles) return keys;
 
@@ -158,5 +159,6 @@ export function createRouter({ map, obstacles } = {}) {
     };
   }
 
-  return { plan };
+  // Scheduler 判断"下一步是否被临时障碍占用"用：地图不可走或命中动态障碍都算被占
+  return { plan, isBlocked };
 }
