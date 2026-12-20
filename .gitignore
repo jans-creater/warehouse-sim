@@ -29,3 +29,9 @@ docs/plan/.board-state.local
 
 # WorkBuddy 本地项目数据（不随仓库公开）
 .workbuddy/
+docs/
+output/
+checkpoint/
+草稿.md
+功能清单.xlsx
+开发任务清单.md
