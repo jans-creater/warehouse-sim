@@ -202,7 +202,7 @@ out(
   `- **explored（搜索规模）**：本次实测 A* 平均每个任务扩展 ${f4(aggAstar.avgExplored)} 个节点，BFS 为 ${f4(aggBfs.avgExplored)} 个，A* ${exploredDiffPct >= 0 ? '少' : '多'} ${Math.abs(exploredDiffPct).toFixed(1)}%——启发式（曼哈顿距离）把搜索往终点方向拉，这是 A* 的主要收益。`,
 );
 out(
-  `- **costMs（实际耗时）**：本次实测 A* 平均每个任务 ${f4(aggAstar.avgCostMs)} ms，BFS 为 ${f4(aggBfs.avgCostMs)} ms，A* 是 BFS 的 ${costRatio.toFixed(2)} 倍${costRatio > 1 ? '（更慢）' : '（略快）'}，两者绝对差约 ${f4(Math.abs(aggAstar.avgCostMs - aggBfs.avgCostMs))} ms/任务（${costRatio > 1 ? 'A* 扩展节点更少，但 open 表用线性扫描选最小 f（O(n)，地图只有 ' + walkable.length + ' 个可走格，未引入二叉堆），省下的节点扩展被线性选点与数组操作抵消，所以反而更慢' : 'A* 扩展节点大幅减少，即使 open 表用线性扫描选最小 f（O(n)，地图只有 ' + walkable.length + ' 个可走格，未引入二叉堆），耗时仍略低；差距在 0.01 ms 量级，相对 kStepMs 可忽略'}）。BFS 用 \`Int32Array\` 队列，常数更小。`,
+  `- **costMs（实际耗时）**：本次实测 A* 平均每个任务 ${f4(aggAstar.avgCostMs)} ms，BFS 为 ${f4(aggBfs.avgCostMs)} ms，A* 是 BFS 的 ${costRatio.toFixed(2)} 倍${costRatio > 1 ? '（更慢）' : '（略快）'}，两者绝对差约 ${f4(Math.abs(aggAstar.avgCostMs - aggBfs.avgCostMs))} ms/任务（${costRatio > 1 ? 'A* 扩展节点更少，但 open 表用线性扫描选最小 f（O(n)，地图只有 ' + walkable.length + ' 个可走格，未引入二叉堆），省下的节点扩展被线性选点与数组操作抵消，所以反而更慢' : 'A* 扩展节点大幅减少，即使 open 表用线性扫描选最小 f（O(n)，地图只有 ' + walkable.length + ' 个可走格，未引入二叉堆），耗时仍略低'}；相对 kStepMs = ${CONFIG.kStepMs} ms 两者都可忽略）。BFS 用 \`Int32Array\` 队列，常数更小。注意单次耗时都在 0.0x ms 量级，轮间波动明显，倍率仅供参考；稳定可复现的差异是 explored（少 ${Math.abs(exploredDiffPct).toFixed(1)}%）与路径总长（相同）。`,
 );
 out(
   `- **代码复杂度**：A* 明显比 BFS 复杂（多出 g 值表、closed 表、启发式函数与 f 并列规则），且正确性依赖启发式可采纳（四邻域单位代价下曼哈顿距离可采纳，所以路径长度与 BFS 一致）；BFS 无启发式依赖、更易验证。`,
