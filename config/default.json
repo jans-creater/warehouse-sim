@@ -1,0 +1,14 @@
+{
+  "kPort": 3000,
+  "kCellSize": 0.6,
+  "kCruiseSpeed": 0.6,
+  "kStepMs": 1000,
+  "kDwellTicks": 2,
+  "kQueueCapacity": 50,
+  "kRefreshMs": 500,
+  "kPlanner": "bfs",
+  "kEventsKeep": 50,
+  "kDbPath": "data/runtime/warehouse.db",
+  "kHistoryLimit": 20,
+  "kHistoryMax": 200
+}
