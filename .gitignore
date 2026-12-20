@@ -29,9 +29,12 @@ docs/plan/.board-state.local
 
 # WorkBuddy 本地项目数据（不随仓库公开）
 .workbuddy/
-docs/
 output/
 checkpoint/
 草稿.md
 功能清单.xlsx
+前端看板-功能清单.xlsx
 开发任务清单.md
+
+# 本地工作底稿（只留本地阅读，不入库；docs/ 其余文件照常入库）
+docs/design/前端看板需求文档.md
