@@ -1,139 +1,379 @@
-const $ = id => document.getElementById(id);
-const sample = [[0,107,0],[107,12,1],[12,71,0],[71,108,2],[0,107,0],[108,11,1],
-  [11,96,0],[96,119,1],[119,48,2],[48,59,1],[59,0,2],[12,71,0]];
-const col=p=>p%12, row=p=>Math.floor(p/12), coord=p=>'('+row(p)+','+col(p)+')';
-const x=p=>48+48*col(p), y=p=>48+48*row(p);
-const shelf=p=>[1,2,4,5,7,8,10].includes(col(p)) && [1,2,3,6,7,8].includes(row(p));
-const distance=(a,b)=>Math.abs(col(a)-col(b))+Math.abs(row(a)-row(b));
+// src/public/app.js — 调度看板前端（D 段 + DB-07）
+// 数据流：每 kRefreshMs 轮询 Promise.all([GET /api/state, GET /api/history]) → 整页重绘；
+// 不做本地步进、不做本地寻路、不存示例任务——页面只是服务端快照的"显示器"。
+// 请求失败：保留上次成功数据，只在右上角提示"数据过期"；业务拒绝显示服务端 message。
+const $ = (id) => document.getElementById(id);
 
-// 两种算法共用四邻域和前驱表，A* 按实际距离加曼哈顿距离选点。
-function plan(a,b){
-  const open=[a], cost={[a]:0}, parent={};
-  const score=p=>cost[p]+distance(p,b);
-  while(open.length){
-    if(astar) open.sort((u,v)=>score(u)-score(v)||distance(u,b)-distance(v,b));
-    let p=open.shift();
-    if(p===b){
-      const result=[p];
-      while(p!==a) result.unshift(p=parent[p]);
-      return result;
-    }
-    for(const n of [p-12,p+1,p+12,p-1]){
-      if(n<0||n>=120||distance(n,p)!==1||shelf(n)||cost[n]<=cost[p]+1) continue;
-      parent[n]=p;
-      cost[n]=cost[p]+1;
-      if(!open.includes(n)) open.push(n);
+const view = {
+  config: null,
+  snapshot: null,
+  history: null,
+  busy: false, // 有请求在途时置灰按钮，防重复提交
+  seq: 0, // 请求序号：只认最新一次轮询的响应
+  gridKey: '',
+  gridHtml: '',
+};
+
+const PRIORITY_TEXT = { high: '高', normal: '中', low: '低' };
+const STATUS_TEXT = { DONE: '完成', FAILED: '失败', ABORTED: '中断' };
+const STOP_TEXT = { QUEUE_EMPTY: '队列空', ROUNDS_DONE: '轮满', ABORTED: '中止' };
+
+const refreshMs = () => (view.config && view.config.kRefreshMs) || 500;
+const stepMs = () => (view.config && view.config.kStepMs) || 1000;
+
+const coord = (p) => `(${p.r},${p.c})`;
+const xOf = (p) => 48 + 48 * p.c;
+const yOf = (p) => 48 + 48 * p.r;
+const secs = (ms) => (ms === null || ms === undefined ? '—' : `${(ms / 1000).toFixed(1)} s`);
+
+function esc(text) {
+  return String(text ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function fmtTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function setMsg(text, isError = false) {
+  $('msg').textContent = text;
+  $('msg').classList.toggle('err', isError === true);
+}
+
+function setNet(ok) {
+  const net = $('net');
+  net.textContent = ok ? '●　在线' : '○　数据过期（保留上次数据）';
+  net.classList.toggle('ok', ok);
+  net.classList.toggle('stale', !ok);
+}
+
+// ---------- 轮询 ----------
+
+async function loadAll() {
+  const seq = (view.seq += 1);
+  try {
+    const [stateRes, historyRes] = await Promise.all([fetch('/api/state'), fetch('/api/history')]);
+    if (!stateRes.ok || !historyRes.ok) throw new Error(`HTTP ${stateRes.status}/${historyRes.status}`);
+    const [snapshot, history] = await Promise.all([stateRes.json(), historyRes.json()]);
+    if (seq !== view.seq) return; // 忽略过期响应
+    view.snapshot = snapshot;
+    view.history = history;
+    setNet(true);
+    render();
+  } catch (err) {
+    if (seq !== view.seq) return;
+    setNet(false); // 失败时保留上次数据，仅提示过期
+  }
+}
+
+async function post(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+  });
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
+  }
+  if (!json) return { ok: false, reason: 'BAD_RESPONSE', message: `服务端返回异常（HTTP ${res.status}）` };
+  return json;
+}
+
+function resultMessage(res, okText) {
+  if (!res || res.ok === false) {
+    return { message: (res && (res.message || res.reason)) || '操作被拒绝', error: true };
+  }
+  return { message: typeof okText === 'function' ? okText(res) : okText, error: false };
+}
+
+/** 统一动作包装：请求期间置灰按钮 → 显示服务端 message → 立刻刷新一次 */
+async function act(fn) {
+  if (view.busy) return;
+  view.busy = true;
+  renderControls();
+  try {
+    const result = (await fn()) || {};
+    if (result.message) setMsg(result.message, result.error === true);
+  } catch (err) {
+    setMsg(`请求失败：${err.message}`, true);
+  } finally {
+    view.busy = false;
+    await loadAll();
+    renderControls();
+  }
+}
+
+// ---------- 渲染：顶部两行 + 当前任务卡 ----------
+
+function renderStatus() {
+  const s = view.snapshot;
+  if (!s) return;
+
+  // 第 1、2 行严格由快照字段直接拼出，不在页面二次推算
+  $('line1').textContent = `当前任务：${s.currentTaskId ?? '—'} ｜ 状态：${s.stateLabel}`;
+  $('line2').textContent = `进度：${s.progress.done}/${s.progress.total} 个路径点 ｜ 累计完成：${s.completedCount}`;
+
+  $('task').textContent = s.currentTaskId ?? '—';
+  $('state').textContent = s.stateLabel;
+  $('state').style.background = s.state === 'AVOIDING' ? '#fff0df' : s.state === 'DONE' ? '#def7ef' : '';
+
+  const total = s.progress.total;
+  const percent = total > 0 ? Math.round((s.progress.done / total) * 100) : 0;
+  $('steps').textContent = `路径点　${s.progress.done} / ${total}`;
+  $('progress').textContent = `${percent}%`;
+  $('bar').value = percent;
+  $('route').textContent = s.path.length > 0 ? `${coord(s.path[0])} → ${coord(s.path[s.path.length - 1])}` : '暂无任务';
+
+  const active = ['PLANNING', 'EXECUTING', 'AVOIDING'].includes(s.state);
+  $('done').textContent = s.completedCount;
+  $('left').textContent = s.queueSize + (s.currentTaskId && active ? 1 : 0);
+  $('fail').textContent = s.failedCount;
+  $('pos').textContent = s.carrier ? `小车位置　${coord(s.carrier)}` : '小车位置　—';
+  $('size').textContent = `${s.queueSize} / ${(view.config && view.config.kQueueCapacity) || 50}`;
+
+  const st = s.stats;
+  $('st-total').textContent = st.total;
+  $('st-totalMs').textContent = secs(st.totalMs);
+  $('st-avgMs').textContent = secs(st.avgMs);
+  $('st-maxMs').textContent = secs(st.maxMs);
+  $('st-minMs').textContent = secs(st.minMs);
+
+  let extra = '';
+  if (s.lastError) {
+    extra = `最近异常：${s.lastError.taskId ?? '—'} ｜ ${s.lastError.code}${s.lastError.reason ? `（${s.lastError.reason}）` : ''}`;
+  } else if (s.stopReason) {
+    extra = `上次停止：${STOP_TEXT[s.stopReason] || s.stopReason}`;
+  }
+  $('err').textContent = extra;
+
+  $('algo').textContent = `${s.algorithm === 'astar' ? 'A*' : 'BFS'}　⇄`;
+}
+
+// ---------- 渲染：地图（按 state.map / carrier / path / obstacles 画） ----------
+
+function buildGrid(map) {
+  const parts = [];
+  for (let r = 0; r < map.rows; r += 1) {
+    for (let c = 0; c < map.cols; c += 1) {
+      const ch = map.cells[r][c];
+      const px = 48 + 48 * c;
+      const py = 48 + 48 * r;
+      let cell = '<rect x="-24" y="-24" width="48" height="48" fill="#f6f9fd" stroke="#dbe4ef"/>';
+      if (ch === '#') {
+        cell += '<rect x="-20" y="-21" width="40" height="42" rx="5" fill="#8296af"/><rect x="-20" y="-21" width="40" height="38" rx="5" fill="#afc0d4"/><path d="M-14 -11H14 M-14 0H14 M-14 11H14" stroke="#889fb9" stroke-width="4"/>';
+      } else if (ch === 'S') {
+        cell += '<circle r="14" fill="#ccf6eb" stroke="#039982" stroke-width="4"/>';
+      } else if (ch === 'G') {
+        cell += '<path d="M0 -15L15 0 0 15 -15 0Z" fill="#ee9033" stroke="white" stroke-width="2"/>';
+      }
+      const labels = `<g text-anchor="middle" fill="#73859c" font-size="14">${r === 0 ? `<text y="-31">${c}</text>` : ''}${c === 0 ? `<text x="-37" y="5">${r}</text>` : ''}</g>`;
+      const name = ch === '#' ? '货架' : ch === 'S' ? '拣货站' : ch === 'G' ? '打包站' : '通道';
+      parts.push(`<g transform="translate(${px} ${py})"><title>(${r},${c}) ${name}</title>${cell}${labels}</g>`);
     }
   }
-  return [];
+  return parts.join('');
 }
-let queue=[], active, car=0, path=[], step=0, completed=0, failures=0, astar=false;
-let timer=null, remaining, statusText='待命';
-function route(t){
-  const pickup=plan(car,t.a), delivery=plan(t.a,t.b);
-  return pickup.length&&delivery.length?pickup.concat(delivery.slice(1)):[];
-}
-function loadSample(){
-  if(active||timer) return;
-  if((completed||failures)&&queue.length&&!confirm('重新载入将清空本批进度，是否继续？')) return;
-  const seen=new Set();
-  queue=sample.map(([a,b,k],i)=>({a,b,k,id:'T-'+String(i+1).padStart(3,'0')}))
-    .filter(t=>{
-      const key=t.a+'-'+t.b;
-      if(seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).sort((u,v)=>u.k-v.k).slice(0,50);
-  completed=failures=car=step=0;
-  statusText='待命';
-  $('msg').textContent='已载入 12 条示例，跳过 2 条重复任务，10 条入队。地图预览首条路线，坐标按（行，列）显示。';
-  render();
-}
-function stop(label,message){
-  clearInterval(timer);
-  timer=null;
-  statusText=label;
-  $('msg').textContent=message;
-  render();
-}
-function tick(){
-  if(!active){
-    active=queue.shift();
-    path=route(active);
-    step=0;
-    statusText='路径规划';
-    if(path.length) return render();
-  }else if(step<path.length-1){
-    car=path[++step];
-    statusText='执行中';
-    return render();
-  }
-  const result=active.id+(path.length?' 已完成':' 路径不可达');
-  if(path.length) completed++; else failures++;
-  active=null;
-  remaining--;
-  if(!queue.length||!remaining) return stop('已停止',result+(remaining===0?' · 指定轮数已执行完毕':isFinite(remaining)?' · 队列已空，剩余 '+remaining+' 轮未执行':' · 队列已空'));
-  statusText='调度中';
-  $('msg').textContent=result+(isFinite(remaining)?' · 剩余 '+remaining+' 轮':' · 连续运行');
-  render();
-}
-function start(n){
-  if(timer||(!active&&!queue.length)) return;
-  remaining=n;
-  $('msg').textContent=isFinite(n)?'自动执行 '+n+' 轮，队列清空时提前停止。':'连续运行，直至队列清空或手动停止。';
-  timer=setInterval(tick,250);
-  tick();
-}
-$('run').onclick=()=>timer?stop('手动中断','已保留当前位置和进度，点击开始继续。'):start(Infinity);
-$('auto').onclick=()=>{
-  const n=$('rounds').valueAsNumber;
-  if(!Number.isInteger(n)||n<1||n>50) return $('msg').textContent='执行轮数请输入 1 至 50 的整数。';
-  start(n);
-};
-$('load').onclick=loadSample;
-$('algo').onclick=()=>{
-  astar=!astar;
-  $('msg').textContent=(astar?'A* · 曼哈顿距离启发式':'BFS · 广度优先搜索')+(active?'，从下一条任务生效。':'，已更新路线预览。');
-  render();
-};
-const grid=Array.from({length:120},(_,p)=>{
-  const a=x(p),b=y(p);
-  return `<g transform="translate(${a} ${b})"><title>${coord(p)}</title>
-  <rect x="-24" y="-24" width="48" height="48" fill="#f6f9fd" stroke="#dbe4ef"/>
-  ${shelf(p)?'<rect x="-20" y="-21" width="40" height="42" rx="5" fill="#8296af"/><rect x="-20" y="-21" width="40" height="38" rx="5" fill="#afc0d4"/><path d="M-14 -11H14 M-14 0H14 M-14 11H14" stroke="#889fb9" stroke-width="4"/>':''}
-  <g text-anchor="middle" fill="#73859c" font-size="14">${p<12?'<text y="-31">'+p+'</text>':''}${!col(p)?'<text x="-37" y="5">'+row(p)+'</text>':''}</g></g>`;
-}).join('');
-function draw(t,p){
-  const at=n=>'translate('+x(n)+' '+y(n)+')';
-  $('map').innerHTML=grid+(t?`
-    <polyline points="${p.map(n=>x(n)+','+y(n)).join(' ')}" fill="none" stroke="#3776ef" stroke-width="5" stroke-dasharray="9 6"/>
-    <circle transform="${at(t.a)}" r="21" fill="#ccf6eb" stroke="#039982" stroke-width="4"/>
-    <path transform="${at(t.b)}" d="M0 -19L19 0 0 19 -19 0Z" fill="#ee9033" stroke="white" stroke-width="3"/>`:'')+`
-    <g transform="${at(car)}"><rect x="-17" y="-15" width="34" height="30" rx="9" fill="#153f98"/>
-    <rect x="-14" y="-17" width="28" height="32" rx="7" fill="#2464e7" stroke="white" stroke-width="2"/>
-    <rect x="-10" y="-10" width="20" height="10" rx="4" fill="#112f69"/>
-    <path d="M-6 -5h3 M3 -5h3 M-6 8H6" stroke="white" stroke-width="3"/></g>`;
-}
-function render(){
-  const t=active||queue[0], p=active?path:t?route(t):[];
-  const count=active&&p.length?step+1:0, percent=p.length?Math.round(count/p.length*100):0;
-  const values={caption:active?'当前任务':t?'下一任务':'当前任务',task:t?.id||'—',
-    route:t?coord(t.a)+' → '+coord(t.b):'暂无任务',state:statusText,
-    pos:'小车位置　'+coord(car),steps:'路径点　'+count+' / '+p.length,
-    progress:percent+'%',done:completed,left:queue.length+Number(!!active),fail:failures,
-    size:queue.length+' / 50',algo:(astar?'A*':'BFS')+'　⇄',run:timer?'■　停止':active?'▶　继续':'▶　开始'};
-  for(const [key,value] of Object.entries(values)) $(key).textContent=value;
-  $('state').style.background=statusText==='手动中断'?'#ffe3be':'';
-  $('bar').value=percent;
-  $('load').disabled=!!timer||!!active;
-  $('run').disabled=!t;
-  $('auto').disabled=!!timer||!t;
-  $('rounds').disabled=!!timer;
-  $('rows').innerHTML=queue.map(q=>`<tr><td>${q.id}</td><td>${coord(q.a)}</td><td>${coord(q.b)}</td><td><span class="tag ${['high','normal','low'][q.k]}">${'高中低'[q.k]}</span></td></tr>`).join('')||'<tr><td colspan="4">暂无排队任务</td></tr>';
-  draw(t,p.slice(active?step:0));
-}
-function clock(){ $('clock').textContent=new Date().toTimeString().slice(0,8); }
-clock();
-setInterval(clock,1000);
-loadSample();
 
+function renderMap() {
+  const s = view.snapshot;
+  if (!s) return;
+  const key = `${s.map.rows}x${s.map.cols}:${s.map.cells.join('|')}`;
+  if (view.gridKey !== key) {
+    view.gridHtml = buildGrid(s.map);
+    view.gridKey = key;
+  }
+
+  const at = (p) => `translate(${xOf(p)} ${yOf(p)})`;
+  let overlay = '';
+
+  if (s.path.length > 0) {
+    overlay += `<polyline points="${s.path.map((p) => `${xOf(p)},${yOf(p)}`).join(' ')}" fill="none" stroke="#3776ef" stroke-width="5" stroke-dasharray="9 6"/>`;
+    const first = s.path[0];
+    const last = s.path[s.path.length - 1];
+    overlay += `<circle transform="${at(first)}" r="21" fill="#ccf6eb" stroke="#039982" stroke-width="4"/>`;
+    overlay += `<path transform="${at(last)}" d="M0 -19L19 0 0 19 -19 0Z" fill="#ee9033" stroke="white" stroke-width="3"/>`;
+  }
+
+  for (const ob of s.obstacles) {
+    overlay += `<g transform="${at(ob)}"><circle r="15" fill="#e2563f" stroke="white" stroke-width="2"/><path d="M-6 -6L6 6M6 -6L-6 6" stroke="white" stroke-width="4" stroke-linecap="round"/></g>`;
+  }
+
+  if (s.carrier) {
+    overlay += `<g transform="${at(s.carrier)}"><rect x="-17" y="-15" width="34" height="30" rx="9" fill="#153f98"/><rect x="-14" y="-17" width="28" height="32" rx="7" fill="#2464e7" stroke="white" stroke-width="2"/><rect x="-10" y="-10" width="20" height="10" rx="4" fill="#112f69"/><path d="M-6 -5h3 M3 -5h3 M-6 8H6" stroke="white" stroke-width="3"/></g>`;
+  }
+
+  $('map').innerHTML = view.gridHtml + overlay;
+}
+
+// ---------- 渲染：任务队列 ----------
+
+function renderQueue() {
+  const s = view.snapshot;
+  if (!s) return;
+  const rowsHtml = s.queue
+    .map(
+      (t, i) =>
+        `<tr><td>${i + 1}. ${esc(t.id)}</td><td>${coord(t.from)}</td><td>${coord(t.to)}</td><td><span class="tag ${esc(t.priority)}">${PRIORITY_TEXT[t.priority] || esc(t.priority)}</span></td></tr>`,
+    )
+    .join('');
+  $('rows').innerHTML = rowsHtml || '<tr><td colspan="4">暂无排队任务</td></tr>';
+}
+
+// ---------- 渲染：历史台账 ----------
+
+function renderHistory() {
+  const h = view.history;
+  if (!h) return;
+  const st = h.stats;
+
+  $('hstats').innerHTML = [
+    ['完成', st.done],
+    ['失败', st.failed],
+    ['中断', st.aborted],
+    ['记录数', st.total],
+    ['平均耗时', secs(st.avgMs)],
+    ['最长耗时', secs(st.maxMs)],
+    ['最短耗时', secs(st.minMs)],
+    ['总耗时', secs(st.totalMs)],
+  ]
+    .map(([label, value]) => `<div>${label}<b>${value}</b></div>`)
+    .join('');
+
+  $('hrecords').innerHTML =
+    h.records
+      .map(
+        (r) =>
+          `<tr><td>${fmtTime(r.createdAt)}</td><td>${esc(r.taskId)}</td><td><span class="badge ${esc(r.status)}">${STATUS_TEXT[r.status] || esc(r.status)}</span></td><td>${((r.ticks * stepMs()) / 1000).toFixed(1)} s</td><td>${r.pathPoints}</td><td>${esc(r.algorithm)}</td></tr>`,
+      )
+      .join('') || '<tr><td colspan="6" class="empty">暂无历史记录</td></tr>';
+
+  $('hruns').innerHTML =
+    h.runs
+      .map(
+        (run) =>
+          `<tr><td>#${run.id}</td><td>${esc(run.algorithm)}</td><td>${run.roundsDone}/${run.roundsPlanned}</td><td>${STOP_TEXT[run.stopReason] || (run.stopReason ? esc(run.stopReason) : '进行中')}</td><td>${run.completedCount}</td></tr>`,
+      )
+      .join('') || '<tr><td colspan="5" class="empty">暂无批次</td></tr>';
+
+  $('history-meta').textContent = `记录 ${st.total} 条 ｜ 当前显示 ${h.records.length} 条 ｜ 批次 ${h.runs.length} 个`;
+}
+
+// ---------- 渲染：按钮可用状态 ----------
+
+function renderControls() {
+  const s = view.snapshot;
+  const busy = view.busy;
+  const ready = !!s;
+  const active = !!(s && s.currentTaskId && ['PLANNING', 'EXECUTING', 'AVOIDING'].includes(s.state));
+
+  $('load').disabled = !ready || busy || s.running;
+  $('run').disabled = !ready || busy || (!s.running && s.queueSize === 0 && !s.currentTaskId);
+  $('run').textContent = s && s.running ? '■　停止' : '▶　开始';
+  $('step').disabled = !ready || busy || s.running;
+  $('interrupt').disabled = !ready || busy || !active;
+  $('reset').disabled = !ready || busy;
+  $('auto').disabled = !ready || busy || s.running || s.queueSize === 0;
+  $('rounds').disabled = !ready || busy || s.running;
+  $('algo').disabled = !ready || busy;
+  $('history-clear').disabled = !ready || busy;
+}
+
+function render() {
+  renderStatus();
+  renderMap();
+  renderQueue();
+  renderHistory();
+  renderControls();
+}
+
+// ---------- 按钮动作（全部映射到 HTTP 接口） ----------
+
+$('load').onclick = () =>
+  act(async () => {
+    const res = await post('/api/tasks/load-sample');
+    return resultMessage(
+      res,
+      (r) => `已载入示例：受理 ${r.added.length} 条，重复 ${r.duplicates.length} 条，拒绝 ${r.rejected.length} 条，队列 ${r.queueSize} 条`,
+    );
+  });
+
+$('run').onclick = () =>
+  act(async () => {
+    const running = !!(view.snapshot && view.snapshot.running);
+    const res = running ? await post('/api/stop') : await post('/api/run');
+    return resultMessage(res, running ? `已停止（${res.stopReason}）` : '已开始运行');
+  });
+
+$('step').onclick = () =>
+  act(async () => {
+    const res = await post('/api/step');
+    return resultMessage(res, (r) => `单步推进：tick ${r.tick} ｜ 状态：${r.stateLabel}`);
+  });
+
+$('interrupt').onclick = () =>
+  act(async () => {
+    const res = await post('/api/interrupt', { reason: 'MANUAL' });
+    return resultMessage(res, (r) => `已中断 ${r.lastError.taskId}（${r.lastError.reason}）`);
+  });
+
+$('reset').onclick = () =>
+  act(async () => {
+    const res = await post('/api/reset');
+    return resultMessage(res, '已重置会话（任务 / 记录 / 事件 / 障碍清空，历史台账保留）');
+  });
+
+$('auto').onclick = () => {
+  const rounds = $('rounds').valueAsNumber;
+  if (!Number.isInteger(rounds) || rounds < 1 || rounds > 50) {
+    setMsg('执行轮数请输入 1 至 50 的整数', true);
+    return;
+  }
+  act(async () => {
+    const res = await post('/api/auto', { rounds });
+    return resultMessage(res, `自动调度 ${rounds} 轮已开始`);
+  });
+};
+
+$('algo').onclick = () =>
+  act(async () => {
+    const current = (view.snapshot && view.snapshot.algorithm) || 'bfs';
+    const next = current === 'bfs' ? 'astar' : 'bfs';
+    const res = await post('/api/config', { algorithm: next });
+    return resultMessage(res, `路径算法已切换为 ${next.toUpperCase()}`);
+  });
+
+$('history-clear').onclick = () => {
+  if (view.busy) return;
+  // 取消不发请求；确认后才带 {confirm:true}
+  if (!window.confirm('确定清空全部历史台账（批次 / 任务 / 记录 / 事件）？此操作不可恢复。')) return;
+  act(async () => {
+    const res = await post('/api/history/clear', { confirm: true });
+    return resultMessage(res, '历史台账已清空');
+  });
+};
+
+// ---------- 启动 ----------
+
+function clock() {
+  $('clock').textContent = new Date().toTimeString().slice(0, 8);
+}
+
+async function init() {
+  try {
+    const res = await fetch('/api/config');
+    if (res.ok) view.config = await res.json();
+  } catch {
+    // 取不到配置就用默认刷新间隔
+  }
+  clock();
+  setInterval(clock, 1000);
+  await loadAll();
+  setInterval(loadAll, refreshMs());
+}
+
+init();

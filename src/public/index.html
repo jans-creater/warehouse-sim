@@ -8,34 +8,73 @@ header div,.row,nav,footer{display:flex;align-items:center;gap:12px}header div{h
 .push{margin-left:auto}section,nav{background:white;border:1px solid #dfe6ef;border-radius:14px;box-shadow:0 3px 9px #21375506}
 nav{padding:16px 20px;margin:20px 0;flex-wrap:wrap}button,input{border-radius:8px;font:inherit;font-weight:600;border:1px solid #d3deea;color:inherit;background:white;padding:0 16px;height:39px}button{cursor:pointer}button:hover:enabled{filter:brightness(.94)}button:disabled{opacity:.48;cursor:default}input{width:72px;padding:0 10px}
 #run{background:#087d70;color:white;border:0;min-width:104px}#auto{color:white;background:#245ed5;border:0}#algo{color:#2058c4;background:#eff5ff;border-color:#cddfff}
+#interrupt{color:#9a4b06;background:#fff4e6;border-color:#f3d5ae}#history-clear{color:#a3342a;background:#fff1ef;border-color:#f2cfc9;height:34px;padding:0 12px;font-size:13px}
 hr{border:0;border-left:1px solid #dee6ef;height:26px;margin:0 6px}
+.status{padding:14px 24px;margin:0 0 18px}
+#line1{font:bold 18px/1.6 "Microsoft YaHei",monospace;color:#10233c}
+#line2{font:15px/1.6 "Microsoft YaHei",monospace;color:#0a6a5d;margin-top:2px}
 article{display:grid;grid-template-columns:1.48fr 1fr;gap:18px}section{padding:20px 24px;min-width:0}
 h2{font-size:17px;margin:0}h2:before{content:"";display:inline-block;width:4px;height:16px;background:#147e77;border-radius:3px;vertical-align:-2px;margin-right:9px}
+h3{font-size:14px;margin:0 0 10px;color:#2a3f5c}
 #map{display:block;width:100%;height:clamp(380px,55vh,610px);margin:14px auto}
 footer{justify-content:center;flex-wrap:wrap;gap:18px}i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:3px;vertical-align:-1px}
 aside{display:flex;flex-direction:column;gap:16px;min-width:0}
 #state,.tag{font-size:12px;padding:4px 10px;border-radius:6px;background:#def7ef;color:#007461}
 #task{font:bold 26px monospace}#progress{color:#087d70}progress{width:100%;height:9px;border:none;margin:12px 0 16px;accent-color:#099885}progress::-webkit-progress-bar{background:#eaf0f6;border-radius:9px}progress::-webkit-progress-value{background:#099885;border-radius:9px}
 .stats{border-top:1px solid #e6ecf3;padding-top:14px;justify-content:space-between}.stats b{font-size:20px;margin-left:6px}
+.session{border-top:1px solid #e6ecf3;margin-top:6px;padding-top:12px;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:#52657d}.session b{color:#172942;margin-left:4px}
 .list{flex:1;display:flex;flex-direction:column}.scroll{height:0;flex:1;overflow:auto;margin:14px -10px -8px}
-table{width:100%;border-collapse:collapse;text-align:center;font:14px monospace}th,td{padding:11px 3px}th{position:sticky;top:0;background:#f3f6fa;color:#617288;font:13px "Microsoft YaHei"}td{border-bottom:1px solid #eef2f7}.high{background:#fff0df;color:#ac5309}.normal{background:#e9f1ff;color:#265ac2}.low{background:#eef2f6;color:#53657a}
-#msg{margin:12px 2px;color:#506681;line-height:1.7}
+table{width:100%;border-collapse:collapse;text-align:center;font:14px monospace}th,td{padding:10px 3px}th{position:sticky;top:0;background:#f3f6fa;color:#617288;font:13px "Microsoft YaHei"}td{border-bottom:1px solid #eef2f7}.high{background:#fff0df;color:#ac5309}.normal{background:#e9f1ff;color:#265ac2}.low{background:#eef2f6;color:#53657a}
+#msg{margin:12px 2px;color:#506681;line-height:1.7;min-height:24px}#msg.err{color:#a3342a}
+#net.ok{color:#68e4cd}#net.stale{color:#ffb86b}
+#history{margin-top:18px}
+.hgrid{display:grid;grid-template-columns:1fr 1.5fr 1.05fr;gap:16px;margin-top:14px}
+.hcard{border:1px solid #e6ecf3;border-radius:10px;padding:14px 16px;min-width:0}
+.hstats{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:13px;color:#52657d}.hstats b{display:block;font-size:20px;color:#172942}
+.hscroll{max-height:270px;overflow:auto;border:1px solid #eef2f7;border-radius:8px}
+.hscroll table{font-size:13px}.hscroll td,.hscroll th{padding:8px 4px}
+.badge{font-size:12px;padding:2px 8px;border-radius:5px;font-family:"Microsoft YaHei"}.badge.DONE{background:#def7ef;color:#007461}.badge.FAILED{background:#ffe7e3;color:#a3342a}.badge.ABORTED{background:#fff0df;color:#ac5309}
+.empty{color:#8a99ad;padding:16px 0;text-align:center;font-family:"Microsoft YaHei"}
+@media(max-width:1100px){.hgrid{grid-template-columns:1fr}}
 @media(max-width:960px){article{grid-template-columns:1fr}.scroll{height:308px;flex:none}nav .push{margin:0}hr,header span{display:none}#map{height:auto}section,nav{padding:14px}nav{gap:8px}header b{font-size:16px}footer{gap:10px}button{padding:0 11px}}
 </style>
-<header><div><svg width="34" height="38" viewBox="0 0 34 38" fill="none" stroke="#51e1c4" stroke-width="3"><path d="M17 2 32 10V28L17 36 2 28V10Z M2 10 17 19 32 10 M17 19V36 M10 6 25 14"/></svg><b>智慧仓储调度看板</b><span> /　单车仿真</span><span class="push" style="color:#68e4cd">●　本地模式</span><time style="margin-left:auto" id="clock"></time></div></header>
+<header><div><svg width="34" height="38" viewBox="0 0 34 38" fill="none" stroke="#51e1c4" stroke-width="3"><path d="M17 2 32 10V28L17 36 2 28V10Z M2 10 17 19 32 10 M17 19V36 M10 6 25 14"/></svg><b>智慧仓储调度看板</b><span> /　单车仿真</span><span class="push" id="net">●　连接中…</span><time style="margin-left:auto" id="clock"></time></div></header>
 <main>
-<nav><button id="load">↧　载入示例</button><button id="run">▶　开始</button><hr>
-<label for="rounds">执行轮数</label><input id="rounds" type="number" min="1" max="50" value="3"><button id="auto">执行</button>
-<small class="push">路径算法</small><button id="algo" title="切换 BFS / A*"></button></nav>
+<section class="status" aria-live="polite">
+  <div id="line1" data-testid="line1">当前任务：— ｜ 状态：待命</div>
+  <div id="line2" data-testid="line2">进度：0/0 个路径点 ｜ 累计完成：0</div>
+</section>
+<nav>
+  <button id="load" data-testid="load">↧　载入示例</button>
+  <button id="run" data-testid="run">▶　开始</button>
+  <button id="step" data-testid="step">⏭　单步</button>
+  <button id="interrupt" data-testid="interrupt">⚠　中断</button>
+  <button id="reset" data-testid="reset">↺　重置</button>
+  <hr>
+  <label for="rounds">执行轮数</label><input id="rounds" data-testid="rounds" type="number" min="1" max="50" value="3">
+  <button id="auto" data-testid="auto">执行</button>
+  <small class="push">路径算法</small><button id="algo" data-testid="algo" title="切换 BFS / A*"></button>
+</nav>
 <article>
 <section><div class="row"><h2>仓库地图</h2><small>12 × 10</small><small class="push" id="pos"></small></div>
-<svg id="map" viewBox="0 0 624 528" role="img" aria-label="仓库栅格、货架和小车路线"></svg>
-<footer><span><i style="background:#235edf"></i>小车</span><span><i style="background:#90a3ba"></i>货架</span><span><i style="background:#039982;border-radius:50%"></i>起点</span><span><i style="background:#ee9033;transform:rotate(45deg)"></i>终点</span><span><i style="width:19px;height:6px;border-top:3px dashed #3475ed"></i>规划路径</span></footer></section>
-<aside><section><div class="row"><h2 id="caption">当前任务</h2><span class="push" id="state"></span></div>
-<div class="row" style="margin:16px 0 10px"><b id="task"></b><small id="route"></small></div>
-<div class="row"><small id="steps"></small><b class="push" id="progress"></b></div><progress id="bar" max="100"></progress>
-<div class="row stats"><small>累计完成 <b id="done" style="color:#08826e"></b></small><small>未完成 <b id="left" style="color:#20324c"></b></small><small>失败 <b id="fail"></b></small></div></section>
+<svg id="map" data-testid="map" viewBox="0 0 624 528" role="img" aria-label="仓库栅格、货架和小车路线"></svg>
+<footer><span><i style="background:#235edf"></i>小车</span><span><i style="background:#90a3ba"></i>货架</span><span><i style="background:#039982;border-radius:50%"></i>起点</span><span><i style="background:#ee9033;transform:rotate(45deg)"></i>终点</span><span><i style="width:19px;height:6px;border-top:3px dashed #3475ed"></i>规划路径</span><span><i style="background:#e2563f;border-radius:50%"></i>动态障碍</span></footer></section>
+<aside><section><div class="row"><h2 id="caption">当前任务</h2><span class="push" id="state" data-testid="state">待命</span></div>
+<div class="row" style="margin:16px 0 10px"><b id="task" data-testid="task">—</b><small id="route"></small></div>
+<div class="row"><small id="steps" data-testid="steps"></small><b class="push" id="progress" data-testid="progress">0%</b></div><progress id="bar" max="100" value="0"></progress>
+<div class="row stats"><small>累计完成 <b id="done" data-testid="done" style="color:#08826e">0</b></small><small>未完成 <b id="left" data-testid="left" style="color:#20324c">0</b></small><small>失败 <b id="fail" data-testid="fail">0</b></small></div>
+<div class="row session" data-testid="stats" id="stats"><span>总任务<b id="st-total">0</b></span><span>总耗时<b id="st-totalMs">—</b></span><span>平均<b id="st-avgMs">—</b></span><span>最长<b id="st-maxMs">—</b></span><span>最短<b id="st-minMs">—</b></span></div>
+<small id="err" style="display:block;margin-top:8px"></small></section>
 <section class="list"><div class="row"><h2>任务队列</h2><small class="push" id="size"></small></div>
 <div class="scroll"><table><thead><tr><th>任务编号</th><th>起点</th><th>终点</th><th>优先级</th></tr></thead><tbody id="rows"></tbody></table></div></section></aside>
-</article><div id="msg" role="status"></div></main>
+</article>
+<section id="history" data-testid="history">
+  <div class="row"><h2>历史台账</h2><small id="history-meta"></small><button class="push" id="history-clear" data-testid="history-clear">清空历史</button></div>
+  <div class="hgrid">
+    <div class="hcard" data-testid="history-stats"><h3>历史累计（全部批次）</h3><div class="hstats" id="hstats"></div></div>
+    <div class="hcard" data-testid="history-records"><h3>最近执行记录</h3><div class="hscroll"><table><thead><tr><th>时间</th><th>任务号</th><th>结果</th><th>耗时</th><th>路径点</th><th>算法</th></tr></thead><tbody id="hrecords"></tbody></table></div></div>
+    <div class="hcard" data-testid="history-runs"><h3>最近批次</h3><div class="hscroll"><table><thead><tr><th>批次</th><th>算法</th><th>轮数</th><th>停止原因</th><th>完成</th></tr></thead><tbody id="hruns"></tbody></table></div></div>
+  </div>
+</section>
+<div id="msg" role="status"></div></main>
 <script src="app.js"></script></html>
