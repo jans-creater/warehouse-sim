@@ -3,47 +3,188 @@
 > 《项目生产实训1》题目一（B 级综合案例）· **个人独立完成（1 人组）**
 > 学生：李俊豪（202410089111）· 周期：2026-12-14 ~ 2026-12-31
 
-一个"能接任务、能规划路径、能按状态执行、能显示进度"的仓储调度仿真系统：
-**任务队列 → 栅格地图路径规划 → 状态机执行 → 网页看板**。
+一个"能接任务、能规划路径、能按状态执行、能显示进度、能查历史台账"的仓储调度仿真系统：
+**任务队列 → 栅格地图路径规划（BFS / A*）→ 状态机执行（停靠 / 避让 / 重规划）→ 网页看板 + SQLite 历史台账**。
 
-- 技术栈：Node.js 22（ESM）+ Express 5 + 原生 HTML/CSS/JS + JSON 文件 + `node:test` + GitHub Actions
-- 选型原则：**只用已经学过的内容**（HTML/CSS/JS、fetch/async、Node/npm、Express GET/POST、JSON 接口、Git 分支），不引入数据库、不引入前端框架、零构建工具，一条 `npm start` 能跑
-- 当前阶段：**第 1 周「需求调研与方案设计」**（仓库里暂时只有文档与流程配置，源码从 12/18 工程基线开始）
+- 技术栈：Node.js 22（ESM）+ Express 5 + 原生 HTML/CSS/JS + `node:sqlite`（Node 内置）+ `node:test` + GitHub Actions
+- 零构建工具、零前端框架；`npm install` 只装一个包（Express），数据库不新增任何 npm 依赖
+- 当前状态：**V0.1 工程基线（2026-12-20）**——核心模块、服务端 17 条路由、看板与历史台账、基准/对比脚本与 97 例单测均已完成；提交05 文档包已成稿，计划 12/21（周一）早打标签 `v0.1.0` 提交
 
 ## 目录
 
-- [功能范围](#功能范围)
-- [三周节点与仓库产物](#三周节点与仓库产物)
+- [功能范围与完成状态](#功能范围与完成状态)
+- [快速开始](#快速开始)
 - [技术栈与选型理由](#技术栈与选型理由)
-- [快速开始（12/18 后补全）](#快速开始12-18-后补全)
-- [目录结构（规划）](#目录结构规划)
+- [配置常量（十二个）](#配置常量十二个)
+- [数据库说明（SQLite 台账）](#数据库说明sqlite-台账)
+- [目录结构](#目录结构)
+- [接口与看板](#接口与看板)
+- [测试与基准](#测试与基准)
+- [三周节点与仓库产物](#三周节点与仓库产物)
 - [开发规范与流程](#开发规范与流程)
 - [文档索引](#文档索引)
 - [AI 使用声明](#ai-使用声明)
 
-## 功能范围
+## 功能范围与完成状态
+
+> 范围：FR-B-01~05 全做；FR-E-01、FR-E-03 保底；FR-E-05 冲刺；FR-E-02 / FR-E-04 明确不做（Issue #17 / #18 已关闭）。
+> 说明：原「不做数据库」的口径在 2026-12-20 按《开发任务清单》修订为 **SQLite 单文件台账**（`node:sqlite` 内置驱动，不新增 npm 依赖），落库范围与不落库边界见 [`docs/design/数据库设计.md`](docs/design/数据库设计.md)。
 
 ### 基础功能（必做，FR-B）
 
-| 编号 | 功能 | 负责模块 | 计划完成 | 当前状态 |
+| 编号 | 功能 | 负责模块 | 计划完成 | 当前状态（2026-12-20） |
 |---|---|---|---|---|
-| FR-B-01 | 任务录入与队列管理（≥10 条批量录入、优先级、去重、空/满边界） | TaskQueue | 12/19 | 未开始 |
-| FR-B-02 | 地图建模与路径规划（≥8×8 栅格、不穿障、无解返回原因） | GridMap / Router | 12/19 | 未开始 |
-| FR-B-03 | 任务执行与状态流转（待命→规划→执行→避让→完成，异常回待命并记原因） | Scheduler / Carrier / SimEngine | 12/20 | 未开始 |
-| FR-B-04 | 状态看板实时显示（第 1 行任务+状态，第 2 行进度+累计完成） | server + public 页面 | 12/22 | 未开始 |
-| FR-B-05 | 基准测定与参数固化（单步耗时、栅格尺度、巡航速度写进配置常量并说明） | Calibration / scripts | 12/20 | 未开始 |
+| FR-B-01 | 任务录入与队列管理（≥10 条批量录入、优先级、去重、空/满边界） | `taskQueue.js` | 12/19 | ✅ 已实现 + 13 例单测 + `POST /api/tasks` |
+| FR-B-02 | 地图建模与路径规划（12×10 栅格、不穿障、无解返回原因） | `map.js`、`router.js` | 12/19 | ✅ 已实现 + 19 例单测（含 A* 3 例）+ `GET /api/state` 地图 |
+| FR-B-03 | 任务执行与状态流转（待命→规划→执行→避让→完成，异常回待命并记原因） | `carrier.js`、`scheduler.js`、`simEngine.js` | 12/20 | ✅ 已实现 + 19 例单测 + 中断/避让/重规划 |
+| FR-B-04 | 状态看板实时显示（第 1 行任务+状态，第 2 行进度+累计完成） | `server.js`、`public/` | 12/22 | ✅ 已实现（提前）：500 ms 轮询 `/api/state`，页面文案由快照字段直接拼出 |
+| FR-B-05 | 基准测定与参数固化（单步耗时、栅格尺度、巡航速度写进配置常量并说明） | `config/default.json`、`scripts/measure-baseline.js` | 12/20 | ✅ 已实现：十二常量 + 基准脚本（含落库开销）+ 原始记录 |
 
 ### 扩展功能（选做，FR-E）
 
-| 编号 | 功能 | 定位 | 计划完成 | 当前状态 |
+| 编号 | 功能 | 定位 | 计划完成 | 当前状态（2026-12-20） |
 |---|---|---|---|---|
-| FR-E-01 | 定时自动调度 `AutoDispatch(rounds)`：一键启动、跑完 N 轮自动停、可强制中止 | **保底** | 12/25 | 未开始 |
-| FR-E-03 | 调度统计：总任务数、总耗时、平均、最长、最短每趟耗时 | **保底** | 12/25 | 未开始 |
-| FR-E-05 | 动态重规划 + 双算法对比（BFS / A* 可切换，同图同任务集量化对比） | **冲刺**（有余力才做） | 12/26 | 未开始 |
-| FR-E-02 | 多站点路线表 | 本轮不做 | — | — |
-| FR-E-04 | 多执行单元并发与冲突避让 | 本轮不做 | — | — |
+| FR-E-01 | 定时自动调度 `AutoDispatch(rounds)`：一键启动、跑完 N 轮自动停、可强制中止 | **保底** | 12/25 | ✅ 已实现（提前）：`POST /api/auto` + 看板「轮数 + 执行」+ 中途可停 |
+| FR-E-03 | 调度统计：总任务数、总耗时、平均、最长、最短每趟耗时 | **保底** | 12/25 | ✅ 已实现（提前）：`stats.js` 接入看板会话统计卡 + 历史累计卡 |
+| FR-E-05 | 动态重规划 + 双算法对比（BFS / A* 可切换，同图同任务集量化对比） | **冲刺** | 12/26 | ✅ 已实现（提前）：动态障碍 → 避让 → 重规划；`compare-algorithms.js` + 对比记录 |
+| FR-E-02 | 多站点路线表 | 本轮不做 | — | —（Issue #17，写进总结报告「不足与展望」） |
+| FR-E-04 | 多执行单元并发与冲突避让 | 本轮不做 | — | —（Issue #18，写进总结报告「不足与展望」） |
 
-> 范围锁定原因：题目一为 B 级（建议 3~4 人），本项目为 1 人组且工作日每天只有 2~3 小时。**先保 FR-B 5/5 全过 + 2 项扩展保底**，冲刺项在 12/27 晚做取舍；不做的项写进《总结报告》"不足与展望"，不硬撑。
+> 代码与测试在 12/19~20 周末提前完成，**提交节点仍按三周排期走**：12/21 交 05，12/22 起依次交 06~12（文档、截图/录屏、互测、总结报告与答辩按排期推进）。
+
+## 快速开始
+
+环境要求：**Node.js ≥ 22.5**（`node:sqlite` 需要；本机实测 Node v22.23.4、npm 10.9.9、Windows 11 x64）。
+
+```bash
+npm install        # 安装依赖（仅 express 5.3.0）
+npm test           # 运行全部单元测试（node --test，当前 97 例）
+npm start          # 启动服务，浏览器打开 http://localhost:3000
+npm run sim        # 基准测定：5 轮 × 1000 次 plan()/tick() + 落库开销，输出 Markdown
+npm run compare    # 双算法对比：默认地图 × 50 任务 × BFS/A* 各 3 次
+```
+
+首次运行说明：
+
+- 首次 `npm start` 会自动创建 `data/runtime/warehouse.db`（目录不存在时自动建目录），并执行 `src/db/schema.sql` 建 4 张表 + 4 个索引（幂等，重复启动不报错）。
+- 终端会先打印一行 `ExperimentalWarning: SQLite is an experimental feature and might change at any time`——这是 Node 22 对内置 `node:sqlite` 的提示，**属正常现象，不影响功能**；如需隐藏可用 `node --disable-warning=ExperimentalWarning src/server.js`。
+- 首次启动日志（实测）：
+  ```text
+  (node:62564) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+  [warehouse-sim v0.1.0] 已启动: http://localhost:3000/  （健康检查 /health）
+  ```
+  `curl http://localhost:3000/health` → `{"ok":true,"name":"warehouse-sim","version":"0.1.0","db":"ok"}`。
+- `Ctrl+C` 会优雅关闭（清定时器、中止运行中的批次并收尾 `runs` 行、关库）；`data/runtime/` 已被 `.gitignore` 忽略，库文件不入仓库。
+- 完整首次运行记录（命令、输出、commit）见 [`docs/submissions/05-工程基线包/05-工程基线包.md`](docs/submissions/05-工程基线包/05-工程基线包.md)。
+
+## 技术栈与选型理由
+
+| 层 | 选择 | 理由 |
+|---|---|---|
+| 运行时 | Node.js 22，ESM（`"type": "module"`） | 与前端课一致；`import/export` 已用熟；内置 `node:sqlite` 与 `node:test` |
+| 后端 | Express 5 | 只需要 REST 接口 + 静态文件托管 |
+| 核心逻辑 | 纯 JS 模块（不依赖 Express / 定时器 / 数据库） | 可单测、可复现：`tick()` 手动推进，测试不靠 `sleep`；`core` 不出现 `node:sqlite`/SQL |
+| 前端看板 | 原生 HTML + CSS + JS（`fetch` 轮询） | 不学新框架；轮询 500 ms 足够 FR-B-04「一个刷新周期内体现」 |
+| 数据 | `config/*.json`、`data/*.json` + SQLite 台账（`node:sqlite`） | 静态配置/地图/示例任务用 JSON；运行台账、历史统计用单文件 SQLite，零新增依赖 |
+| 测试 | Node 内置 `node:test` + `node:assert` | 零依赖；`npm test` 即 `node --test`，97 例 |
+| CI | GitHub Actions：`npm test` | 每次 PR 自动跑测试，`test` 绿才允许合并 |
+
+## 配置常量（十二个）
+
+全部可调参数只放在 `config/default.json` 一处，由 `src/config.js` 读取、`src/core/constants.js` 冻结导出为 `CONFIG`；业务代码不散写同一常量数字。
+
+| 常量 | 默认值 | 说明 |
+|---|---|---|
+| `kPort` | `3000` | HTTP 服务端口 |
+| `kCellSize` | `0.6` | 栅格边长（m），通道 1.2 m = 双向 2 格 |
+| `kCruiseSpeed` | `0.6` | 巡航速度（m/s），公开资料标定值（非实物实测） |
+| `kStepMs` | `1000` | 仿真 1 tick 对应毫秒，由 `kCellSize / kCruiseSpeed × 1000` 推得 |
+| `kDwellTicks` | `2` | 到站停靠 tick 数（2 s） |
+| `kQueueCapacity` | `50` | 任务队列容量上限 |
+| `kRefreshMs` | `500` | 看板轮询间隔（ms） |
+| `kPlanner` | `"bfs"` | 默认寻路算法：`bfs` / `astar` |
+| `kEventsKeep` | `50` | 快照 `/api/state` 保留的最近事件条数 |
+| `kDbPath` | `"data/runtime/warehouse.db"` | SQLite 库文件路径（`":memory:"` 仅测试用） |
+| `kHistoryLimit` | `20` | 历史记录列表默认条数 |
+| `kHistoryMax` | `200` | 历史接口 `limit` 上限 |
+
+标定依据、停靠精度与任务耗时影响见 [`docs/benchmark/基准测定-原始记录.md`](docs/benchmark/基准测定-原始记录.md) §三。
+
+## 数据库说明（SQLite 台账）
+
+- **库文件**：`data/runtime/warehouse.db`（WAL 模式 + 外键，`PRAGMA user_version = 1`），首次启动自动建目录、建表、建索引；`data/runtime/` 不入库。
+- **驱动**：Node 22 内置 `node:sqlite`（`DatabaseSync`），**零新增 npm 依赖**；`src/db/*` 只被 `server.js` 与测试引用，`src/core/*` 不出现 `node:sqlite` / SQL（核心层可脱离数据库单测）。
+- **4 张表**：`runs`（运行批次）、`tasks`（受理任务台账）、`task_records`（终态执行记录）、`events`（事件日志），全部值用占位符 `?` 绑定；表结构以 [`src/db/schema.sql`](src/db/schema.sql) 为准，说明见 [`docs/design/数据库设计.md`](docs/design/数据库设计.md)。
+- **落库 / 不落库**：落库 = 批次、受理任务、终态记录、事件；不落库 = 当前任务、小车位置、路径、内存队列、障碍、当前 tick。**重启后历史台账与累计统计仍在，运行态归零**（引擎回待命）。
+- **清空历史**：`POST /api/history/clear { "confirm": true }`（看板「清空历史」先弹原生 `confirm`，取消不发请求）；缺 `confirm` 返回 `400 CONFIRM_REQUIRED`。
+- **重置**：`POST /api/reset` 只清内存态，**不清历史库**。
+- **单测用库**：`':memory:'` 或系统临时目录临时文件，不碰真实库。
+- **写库失败**：运行中单条写库失败被捕获计数，`GET /health` 的 `db` 变 `"error"`，仿真不被拖死；启动时打不开库则打印原因并非零退出。
+- **落库开销**：临时文件库实测单次 `insertEvent` 约 0.41 ms、`insertRecord` 约 0.45 ms，各占 `kStepMs=1000 ms` 的 0.05% 以下（见基准原始记录 §二）。
+
+## 目录结构
+
+```text
+warehouse-sim/
+├─ README.md / CHANGELOG.md / LICENSE / .gitignore / package.json
+├─ .github/                         PR 模板、Issue 模板、CI（npm test）
+├─ config/
+│  └─ default.json                  十二个可调常量
+├─ data/
+│  ├─ maps/default.json             12 列 × 10 行栅格地图（可走 72 格）
+│  ├─ tasks/sample-tasks.json       12 条示例任务（含 2 条 from→to 重复）
+│  └─ runtime/                      运行期数据库目录（自动创建，不入库）
+├─ src/
+│  ├─ config.js                     唯一读配置文件的入口
+│  ├─ core/
+│  │  ├─ constants.js               冻结导出 CONFIG
+│  │  ├─ taskQueue.js               TaskQueue（优先级 / FIFO / 去重提升 / 容量）
+│  │  ├─ map.js                     GridMap（校验 / 可走 / 四邻域固定顺序 / 站台）
+│  │  ├─ router.js                  Router：BFS（默认）+ A*（可切换），动态障碍
+│  │  ├─ carrier.js                 Carrier（路径执行 / 停靠 / 中断）
+│  │  ├─ scheduler.js               Scheduler（状态机 / 避让 / 重规划 / 记录）
+│  │  ├─ stats.js                   Stats（summary / formatSummary）
+│  │  └─ simEngine.js               SimEngine（组合根 / 运行控制 / 自动轮次 / 快照）
+│  ├─ db/
+│  │  ├─ schema.sql                 4 表 + 4 索引 + PRAGMA
+│  │  ├─ database.js                openDb / closeDb
+│  │  ├─ repository.js              仓储层查询/写入函数（占位符绑定）
+│  │  └─ persister.js               store 适配器（openRun/closeRun/saveTask/saveRecord/saveEvent/health）
+│  ├─ server.js                     Express：17 条路由 + 静态托管 + tick 定时器
+│  └─ public/                       看板 index.html / app.js（原生 HTML/CSS/JS）
+├─ scripts/
+│  ├─ measure-baseline.js           基准测定（FR-B-05，含落库开销）
+│  └─ compare-algorithms.js         BFS vs A* 对比（FR-E-05）
+├─ tests/                           node:test 单测（11 个文件，97 例）
+└─ docs/                            计划、设计、提交包、模板、会议记录、基准原始记录
+```
+
+## 接口与看板
+
+- **接口契约**：[`docs/design/接口设计.md`](docs/design/接口设计.md)——17 条路由（健康检查、状态快照、配置、任务、运行/自动/停止/单步/中断、动态障碍、算法切换、重置、历史总览/记录/事件/清空）、StateSnapshot 字段、错误码表、18 种事件类型、看板两行文本格式与状态文案映射。
+- **看板**：`http://localhost:3000/`，每 `kRefreshMs`（500 ms）并行轮询 `/api/state` 与 `/api/history`；显示两行状态、地图（路径/起终点/障碍/小车）、当前任务卡、会话统计卡、队列、历史台账（累计卡 + 最近 20 条记录 + 最近 10 个批次）；按钮：载入示例、开始/停止、单步、中断、重置、执行轮数、算法切换（BFS ⇄ A*）、清空历史（原生 `confirm`）。请求失败保留上次数据并提示「数据过期」，业务拒绝显示服务端 `message`。
+- **动态障碍**：`POST /api/obstacles {op:"add"|"remove", cell:{r,c}}` 立即生效；执行中加障碍 → `AVOIDING` → 重规划绕行 → 完成（现场可演示）。
+
+## 测试与基准
+
+- **单元测试**：`npm test` → `node --test`，共 **97 例**，2026-12-20 实测全绿（耗时约 5.6 s）：
+
+  | 测试文件 | 例数 | 覆盖 |
+  |---|---|---:|
+  | `tests/database.test.js` | 7 | schema 幂等、WAL/外键、4 表 4 索引、user_version、`:memory:` 与临时文件库 |
+  | `tests/taskQueue.test.js` | 13 | 入队/批量/优先级/FIFO/去重提升/满/空/非法任务/peek |
+  | `tests/map.test.js` | 7 | 行列校验、越界、可走/不可走、四邻域顺序、站台 |
+  | `tests/router.test.js` | 12 | BFS 最短步数、不穿障、失败码、动态障碍、SAME_POINT |
+  | `tests/router-astar.test.js` | 3 | A* 与 BFS 路径长度一致、explored、非法算法码 |
+  | `tests/scheduler.test.js` | 10 | 状态机全流程、停靠、中断、避让重规划、连续任务 |
+  | `tests/stats.test.js` | 7 | 空集/完成/失败/中断/极值/格式化/非法入参 |
+  | `tests/simEngine.test.js` | 9 | 入队/示例/手动与自动运行/停止/中断/障碍/重置/快照 |
+  | `tests/db.test.js` | 12 | 仓储层：插入/查询/过滤/分页/统计/清空 |
+  | `tests/persist.test.js` | 8 | persister 写入顺序、事件 seq 连续、自动 3 轮任务行、库故障不抛 |
+  | `tests/api.test.js` | 9 | 17 条路由主流程、错误码、重启历史仍在、清空需确认、自动 1 轮 |
+
+- **基准测定**：[`docs/benchmark/基准测定-原始记录.md`](docs/benchmark/基准测定-原始记录.md)（`npm run sim` 原始输出）——单次 `plan()` 约 0.01 ms、单次 `tick()` 约 0.003 ms，远小于 `kStepMs=1000 ms`；落库开销约 0.4~0.5 ms/次。
+- **双算法对比**：[`docs/benchmark/双算法对比.md`](docs/benchmark/双算法对比.md)（`npm run compare` 原始输出）——同图 × 50 任务 × 3 次：路径总长一致（417 步）；平均 `explored` BFS 39.66 vs A* 10.26（少 74.1%）；成功率均 100%；`costMs` 在 0.0x ms/任务量级、轮间波动明显（文中已说明代价与适用场景）。
 
 ## 三周节点与仓库产物
 
@@ -53,7 +194,7 @@
 | 提交02 | 12/15 二 | 调研原始材料包 | `docs/submissions/02-调研原始材料包/` | — |
 | 提交03 | 12/16 三 | 需求与问题分析包 | `docs/submissions/03-需求与问题分析包/` | — |
 | 提交04 | 12/17 四 | 周报1 + 调研设计包 + 答辩 PPT | `docs/submissions/04-周报1与调研设计包/`、`docs/design/` | — |
-| 提交05 | 12/21 一 | 工程基线包 | `src/`、`config/`、`tests/`、`README` | `v0.1.0` |
+| 提交05 | 12/21 一 | 工程基线包（环境、依赖、骨架、接口设计、数据库设计初稿、配置说明、README V0.1、首次运行记录） | `docs/submissions/05-工程基线包/`、`src/`、`config/`、`data/`、`tests/`、`scripts/` | `v0.1.0`（计划 12/21 早打） |
 | 提交06 | 12/22 二 | 核心模块开发包 | `docs/submissions/06-核心模块开发包/` | — |
 | 提交07 | 12/23 三 | 可运行原型包（原型 V0.1） | `docs/submissions/07-可运行原型包/`、截图/录屏 | — |
 | 提交08 | 12/24 四 | 周报2 + 中期成果包（原型 V0.2） | `docs/submissions/08-周报2与中期成果包/` | `v0.2.0` |
@@ -66,69 +207,16 @@
 
 ## 仓库流程入口
 
-- **Issues**（已预建 22 个：提交 12 个 + 功能 8 个 + 明确不做 2 个，分布在 3 个 Milestone）：<https://github.com/jans-creater/warehouse-sim/issues>
+- **Issues**（22 个：提交 12 + 功能 8 + 明确不做 2，分布在 3 个 Milestone）：<https://github.com/jans-creater/warehouse-sim/issues>
 - **Pull requests**（全部改动经 PR 合并，`main` 禁止直推）：<https://github.com/jans-creater/warehouse-sim/pulls>
 - **Actions**（每个 PR 自动跑 `npm test`）：<https://github.com/jans-creater/warehouse-sim/actions>
 - **Tags / Releases**（`v0.1.0` → `v0.2.0` → `v1.0.0-rc.1` → `v1.0.0` → `v1.0.1`）：<https://github.com/jans-creater/warehouse-sim/tags>
-- 分支命名：`feat/<scope>`、`fix/<scope>`、`docs/<scope>`、`chore/<scope>`；PR 描述写 `Closes #编号`，合并方式统一 **Rebase and merge**。
-
-## 技术栈与选型理由
-
-| 层 | 选择 | 理由 | 对应已学内容 |
-|---|---|---|---|
-| 运行时 | Node.js 22，ESM（`"type": "module"`） | 与前端课 lesson-12~14 一致；`import/export` 已用熟 | lesson-12 |
-| 后端 | Express 5 | 只需要 REST 接口 + 静态文件托管 | lesson-13、14 |
-| 核心逻辑 | 纯 JS 模块（不依赖 Express / 定时器） | 可单测、可复现：`tick()` 手动推进，测试不靠 `sleep` | lesson-06、lesson-12 |
-| 前端看板 | 原生 HTML + CSS + JS（`fetch` 轮询） | 不学新框架；轮询 500ms 足够 FR-B-04 的"一个刷新周期内体现" | lesson-04、07、10 |
-| 测试 | Node 内置 `node:test` + `node:assert` | 零依赖；`npm test` 即 `node --test` | 新增，30 分钟可上手 |
-| 数据 | `config/*.json`、`data/*.json` | 3 周内不需要数据库；结构化 JSON 足以承载任务、地图、记录 | lesson-14（JSON） |
-| CI | GitHub Actions：`npm test` | 每次 PR 自动跑测试，把"人肉保证"变成"流程保证" | 新增，配置已写好在 `.github/workflows/ci.yml` |
-
-## 快速开始（12/18 后补全）
-
-> 目前仓库处于需求与方案阶段，**还没有源码与 `package.json`**。以下命令在 12/18 工程基线完成后生效，由本人亲自执行：
-
-```bash
-npm install        # 安装依赖（仅 express）
-npm test           # 运行全部单元测试
-npm start          # 启动服务，浏览器打开 http://localhost:3000
-node scripts/measure-baseline.js   # 基准测定
-```
-
-## 目录结构（规划）
-
-```text
-warehouse-sim/
-├─ README.md / CHANGELOG.md / LICENSE / .gitignore
-├─ .github/                     PR 模板、Issue 模板、CI
-├─ config/
-│  └─ default.json              全部可调常量（kStepMs、kCellSize、kCruiseSpeed…）
-├─ data/
-│  ├─ maps/default.json         12×10 栅格地图
-│  └─ tasks/sample-tasks.json   批量任务样本（≥10 条）
-├─ src/
-│  ├─ core/
-│  │  ├─ constants.js           读取并冻结配置常量（Calibration）
-│  │  ├─ taskQueue.js           TaskQueue
-│  │  ├─ map.js                 GridMap
-│  │  ├─ router.js              Router：BFS（默认）/ A*（扩展）
-│  │  ├─ carrier.js             Carrier
-│  │  ├─ scheduler.js           Scheduler（状态机）
-│  │  ├─ stats.js               Stats
-│  │  └─ simEngine.js           SimEngine：组合模块、tick 驱动、AutoDispatch
-│  ├─ server.js                 Express：REST + 静态托管
-│  └─ public/                   看板页面 index.html / style.css / app.js
-├─ scripts/
-│  ├─ measure-baseline.js       基准测定
-│  └─ compare-algorithms.js     BFS vs A* 对比（冲刺）
-├─ tests/                       node:test 单元测试
-└─ docs/                        计划、设计、提交包、模板、会议记录、基准数据
-```
+- 分支命名：`feat/<scope>`、`fix/<scope>`、`docs/<scope>`、`chore/<scope>`；PR 描述写 `Closes #编号`（或 `Refs #编号`），CI `test` 绿后 **Squash merge**（保持线性历史），合并后删分支。
 
 ## 开发规范与流程
 
-- **不直接提交 main**：`main` 已开启分支保护——必须走 PR、CI `test` 通过、线性历史（Rebase and merge），禁止 force push 与删除。
-- 分支命名：`feat/fr-b-01-task-queue`、`fix/queue-dedup`、`docs/submission-03`；生命周期 ≤ 2 天，合并后即删。
+- **不直接提交 main**：`main` 已开启分支保护——必须走 PR、CI `test` 通过、线性历史，禁止 force push 与删除。
+- 分支命名：`feat/fr-b-01-task-queue`、`fix/queue-dedup`、`docs/submission-05`；生命周期尽量短，合并后即删。
 - 提交信息：Conventional Commits，`feat(queue): 任务入队去重与容量上限`，一个提交只做一件事。
 - 每个功能点对应一个 Issue（含验收标准），PR 描述里写 `Closes #编号`。
 - 版本标签：`v0.1.0`（提交05）→ `v0.2.0`（提交08）→ `v1.0.0-rc.1`（提交09）→ `v1.0.0`（提交11/12）。
@@ -140,16 +228,18 @@ warehouse-sim/
 |---|---|
 | [`docs/plan/三周排期与提交清单.md`](docs/plan/三周排期与提交清单.md) | **主计划**：逐日任务、12 个提交节点、验收自查、风险应对 |
 | [`docs/plan/技术方案蓝图.md`](docs/plan/技术方案蓝图.md) | 模块划分、数据模型、状态机、接口契约、测试计划、需求对应矩阵 |
+| [`docs/plan/开发任务清单.md`](docs/plan/开发任务清单.md) | 看板修复、后端接入与数据库持久化（DB-00~DB-09）逐条清单 |
 | [`docs/plan/git工作流.md`](docs/plan/git工作流.md) | 分支 / PR / 提交信息 / 标签 / 事故急救 |
-| [`docs/plan/排期看板.html`](docs/plan/排期看板.html) | 可勾选的排期看板（浏览器打开，进度存在本机） |
-| [`docs/submissions/README.md`](docs/submissions/README.md) | 12 次提交台账：材料清单、状态、仓库位置 |
-| [`docs/submissions/01-项目立项包/`](docs/submissions/01-项目立项包/) | 提交01 成稿 |
-| [`docs/submissions/02-调研原始材料包/`](docs/submissions/02-调研原始材料包/) | 提交02 成稿 + 参考资料清单 |
-| [`docs/submissions/03-需求与问题分析包/`](docs/submissions/03-需求与问题分析包/) | 提交03：需求与问题分析包 |
-| [`docs/submissions/04-周报1与调研设计包/`](docs/submissions/04-周报1与调研设计包/) | 提交04：周报1、调研报告、8 页答辩 PPT、个人贡献记录 |
-| [`docs/design/系统设计文档V1.md`](docs/design/系统设计文档V1.md) | 系统设计文档 V1 + 4 张设计图（`docs/design/assets/`） |
-| [`docs/templates/`](docs/templates/) | 个人贡献记录、周报、答辩记录、自测/回归表、提交03/04 模板 |
+| [`docs/design/接口设计.md`](docs/design/接口设计.md) | **REST API 契约 V1.0**：17 条路由、快照字段、错误码、事件、看板两行文本与状态映射 |
+| [`docs/design/数据库设计.md`](docs/design/数据库设计.md) | SQLite 4 表 4 索引、ER、写入时机、约定、保留清理（初稿，DB-08 定稿） |
+| [`docs/design/系统设计文档V1.md`](docs/design/系统设计文档V1.md) | 系统设计文档 V1 + 4 张设计图（`docs/design/assets/`）；V2 在 12/24 对齐实现 |
+| [`docs/design/前端看板需求文档.md`](docs/design/前端看板需求文档.md) | 看板需求与验收口径（含历史台账区块） |
+| [`docs/benchmark/基准测定-原始记录.md`](docs/benchmark/基准测定-原始记录.md) | FR-B-05 基准实测原始输出（含落库开销、参数标定与差异声明） |
+| [`docs/benchmark/双算法对比.md`](docs/benchmark/双算法对比.md) | FR-E-05 BFS vs A* 对比原始输出与代价说明 |
+| [`docs/debug-log.md`](docs/debug-log.md) | 调试记录（现象 → 定位 → 根因 → 修法 → 验证） |
 | [`docs/AI使用记录.md`](docs/AI使用记录.md) | AI 工具、介入环节、验证方式台账（课程合规要求） |
+| [`docs/submissions/README.md`](docs/submissions/README.md) | 12 次提交台账：材料清单、状态、仓库位置 |
+| [`docs/submissions/05-工程基线包/`](docs/submissions/05-工程基线包/) | 提交05 成稿：环境记录、依赖与许可、骨架说明、首次运行记录、个人贡献记录 |
 
 ## AI 使用声明
 

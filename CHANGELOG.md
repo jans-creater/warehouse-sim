@@ -6,12 +6,21 @@
 
 ### Added
 - 仓库初始化：README、LICENSE（MIT）、.gitignore、.gitattributes
-- 项目流程：PR 模板、Issue 模板（缺陷 / 功能点）、CI（`npm test`，无 `package.json` 时自动跳过）
-- 计划文档：三周排期与提交清单、git 工作流、技术方案蓝图、排期看板 HTML
+- 项目流程：PR 模板、Issue 模板（缺陷 / 功能点）、CI（`npm test`）
+- 计划文档：三周排期与提交清单、git 工作流、技术方案蓝图、开发任务清单、排期看板 HTML
 - 提交01：项目立项包（补交稿）
 - 提交02：调研原始材料包、参考资料清单（GB/T 7714）
 - 文档模板：个人贡献记录、周报、答辩问题与修改记录、自测与回归记录、提交03/04 模板
-- AI 使用记录台账（首条：仓库初始化与计划辅助）
+- AI 使用记录台账
+- 工程基线：`package.json`（ESM、`start/test/sim/compare`）、`config/default.json` 十二常量、`data/` 地图与示例任务、`src/config.js` + `src/core/constants.js`
+- 核心模块：`taskQueue.js`、`map.js`、`router.js`（BFS + A* + 动态障碍）、`carrier.js`、`scheduler.js`、`stats.js`、`simEngine.js`
+- 数据库（SQLite 台账，`node:sqlite` 零新增 npm 依赖）：`src/db/schema.sql`（4 表 4 索引）、`database.js`、`repository.js`、`persister.js`
+- 服务端与看板：`src/server.js`（17 条路由 + 静态托管 + tick 定时器 + 优雅关闭）、`src/public/index.html` 与 `app.js`（`/api/state` 轮询 + 历史台账区块 + 清空历史确认）
+- 基准与对比脚本：`scripts/measure-baseline.js`（含落库开销）、`scripts/compare-algorithms.js`；原始记录写入 `docs/benchmark/`
+- 测试：11 个文件 97 例（`npm test` 全绿）
+- 设计文档：`docs/design/接口设计.md`（V1.0）、`docs/design/数据库设计.md`（初稿）、`README.md`（V0.1）
+- 提交05 工程基线包：`docs/submissions/05-工程基线包/`（环境记录、依赖与许可、骨架说明、首次运行记录、个人贡献记录）
+- 调试记录 3 条：`docs/debug-log.md`
 
 ## 版本规划
 
