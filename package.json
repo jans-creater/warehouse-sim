@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
-    "sim": "node scripts/measure-baseline.js"
+    "sim": "node scripts/measure-baseline.js",
+    "compare": "node scripts/compare-algorithms.js"
   },
   "engines": {
     "node": ">=22.5"
