@@ -1,4 +1,4 @@
-// src/core/router.js — Router（FR-B-02：BFS 最短路径规划）
+// src/core/router.js — Router（FR-B-02：BFS 最短路径规划；FR-E-05：A* 双算法）
 // 契约见 docs/plan/技术方案蓝图.md §5.4、§6：
 //   createRouter({map, obstacles?}) → { plan }
 //   plan(start, goal, opts?) → {ok:true, path, steps, explored, costMs} | {ok:false, reason}
@@ -111,17 +111,88 @@ export function createRouter({ map, obstacles } = {}) {
   }
 
   /**
+   * A*（FR-E-05 冲刺）：f = g + h，h 为曼哈顿距离；f 并列取 h 小，再并列取索引小（结果确定可复现）。
+   * 同样四邻域 + 动态障碍跳过，最短步数与 BFS 一致；差别在 explored（扩展节点数）与耗时。
+   */
+  function astar(start, goal) {
+    const total = rows * cols;
+    const kInfinity = 1 << 30;
+    const gScore = new Int32Array(total).fill(kInfinity);
+    const parent = new Int32Array(total).fill(-1);
+    const closed = new Uint8Array(total);
+    const toIndex = (p) => p.r * cols + p.c;
+    const startIndex = toIndex(start);
+    const goalIndex = toIndex(goal);
+    const heuristic = (index) => {
+      const r = Math.floor(index / cols);
+      const c = index % cols;
+      return Math.abs(r - goal.r) + Math.abs(c - goal.c);
+    };
+
+    const open = [startIndex];
+    gScore[startIndex] = 0;
+    let explored = 0;
+
+    while (open.length > 0) {
+      // 线性选最小 f：地图 ≤ 120 格，无需堆；比较规则 (f, h, index) 保证确定性
+      let bestPos = 0;
+      let bestF = gScore[open[0]] + heuristic(open[0]);
+      let bestH = heuristic(open[0]);
+      for (let i = 1; i < open.length; i += 1) {
+        const index = open[i];
+        const f = gScore[index] + heuristic(index);
+        const h = heuristic(index);
+        if (f < bestF || (f === bestF && (h < bestH || (h === bestH && index < open[bestPos])))) {
+          bestPos = i;
+          bestF = f;
+          bestH = h;
+        }
+      }
+      const current = open.splice(bestPos, 1)[0];
+      if (closed[current]) continue;
+      closed[current] = 1;
+      explored += 1;
+
+      if (current === goalIndex) {
+        const path = [];
+        let cursor = goalIndex;
+        while (cursor !== -1) {
+          path.push({ r: Math.floor(cursor / cols), c: cursor % cols });
+          cursor = parent[cursor];
+        }
+        path.reverse();
+        return { explored, path };
+      }
+
+      const currentPoint = { r: Math.floor(current / cols), c: current % cols };
+      for (const next of map.neighbors(currentPoint)) {
+        if (obstacleKeys.has(cellKey(next))) continue;
+        const nextIndex = toIndex(next);
+        if (closed[nextIndex]) continue;
+        const tentative = gScore[current] + 1;
+        if (tentative < gScore[nextIndex]) {
+          gScore[nextIndex] = tentative;
+          parent[nextIndex] = current;
+          if (!open.includes(nextIndex)) open.push(nextIndex);
+        }
+      }
+    }
+
+    return { explored, path: null };
+  }
+
+  /**
    * 规划从 start 到 goal 的最短路径。
    * @param {{r:number,c:number}} start
    * @param {{r:number,c:number}} goal
-   * @param {{algorithm?: 'bfs'}} [opts]
+   * @param {{algorithm?: 'bfs'|'astar'}} [opts]
    */
   function plan(start, goal, opts = {}) {
     const algorithm = opts.algorithm ?? CONFIG.kPlanner;
     const t0 = performance.now();
 
-    if (algorithm !== 'bfs') {
-      // A*（astar）属 FR-E-05 冲刺项，后续分支再加；此处如实返回不支持，不悄悄回退
+    if (algorithm !== 'bfs' && algorithm !== 'astar') {
+      // 未支持的算法如实返回，不悄悄回退到 BFS
       return { ok: false, reason: 'UNSUPPORTED_ALGORITHM' };
     }
 
@@ -145,7 +216,7 @@ export function createRouter({ map, obstacles } = {}) {
       };
     }
 
-    const { explored, path } = bfs(start, goal);
+    const { explored, path } = algorithm === 'astar' ? astar(start, goal) : bfs(start, goal);
     if (path === null) {
       return { ok: false, reason: 'NO_PATH', explored, costMs: roundMs(performance.now() - t0) };
     }
