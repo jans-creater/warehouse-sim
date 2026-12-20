@@ -153,12 +153,12 @@ test('确定性：同图同起终点两次调用路径完全一致；不修改�
   assert.equal(map.cells[0], 'S..........G');
 });
 
-test('算法参数：缺省 bfs；传未支持的算法如实返回 UNSUPPORTED_ALGORITHM（A* 属 FR-E-05）', () => {
+test('算法参数：缺省 bfs；传未支持的算法如实返回 UNSUPPORTED_ALGORITHM（A* 见 router-astar.test.js）', () => {
   const map = defaultMap();
   const router = createRouter({ map });
   const resDefault = router.plan({ r: 0, c: 0 }, { r: 0, c: 1 });
   assert.equal(resDefault.ok, true);
 
-  const resAst = router.plan({ r: 0, c: 0 }, { r: 0, c: 1 }, { algorithm: 'astar' });
-  assert.deepEqual(resAst, { ok: false, reason: 'UNSUPPORTED_ALGORITHM' });
+  const resUnknown = router.plan({ r: 0, c: 0 }, { r: 0, c: 1 }, { algorithm: 'dijkstra' });
+  assert.deepEqual(resUnknown, { ok: false, reason: 'UNSUPPORTED_ALGORITHM' });
 });
