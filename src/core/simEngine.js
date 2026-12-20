@@ -3,7 +3,9 @@
 //   new SimEngine({config, mapObj, tasks?, sampleTasks?})
 //   enqueue / loadSampleTasks / tick / start / stop / startAuto / addObstacle / removeObstacle
 //   setAlgorithm / reset / getSnapshot / on
-// 纯逻辑：不读文件、不读时钟、不碰数据库（示例任务由调用方读好传入；落库由 DB-05 的可选 store 负责）。
+// 纯逻辑：不读文件、不读时钟、不碰数据库（示例任务由调用方读好传入）。
+// 持久化（DB-05）：构造参数可选 `store`（实现 openRun/closeRun/saveTask/saveRecord/saveEvent 5 个方法，
+//   由 src/db/persister.js 提供）；不传 = 纯内存，行为不变。core 只调用接口，不 import 数据库代码。
 // 仿真时钟：1 tick = 1 个动作步（1 格）；kStepMs 只决定 server 定时器间隔与 ticks→ms 换算。
 import { CONFIG } from './constants.js';
 import { loadMap } from './map.js';
@@ -34,8 +36,9 @@ export class SimEngine {
    * @param {{rows:number, cols:number, cells:string[]}} options.mapObj 地图对象（loadMap 校验）
    * @param {Array<object>} [options.tasks] 构造后立即入队的任务
    * @param {Array<object>} [options.sampleTasks] 示例任务集（loadSampleTasks 用；由调用方读好传入）
+   * @param {object|null} [options.store] 可选持久化适配器（DB-05）；不传 = 纯内存
    */
-  constructor({ config = CONFIG, mapObj, tasks, sampleTasks } = {}) {
+  constructor({ config = CONFIG, mapObj, tasks, sampleTasks, store = null } = {}) {
     if (!mapObj) throw new TypeError('SimEngine: 需要 mapObj（{rows, cols, cells}）');
     this.config = config;
     this.map = loadMap(mapObj);
@@ -44,6 +47,8 @@ export class SimEngine {
     this.router = createRouter({ map: this.map, obstacles: this.obstacles });
     this.carrier = new Carrier(this.map);
     this.sampleTasks = Array.isArray(sampleTasks) ? sampleTasks : null;
+    this.store = store ?? null;
+    this._runId = null;
     this.algorithm = config.kPlanner ?? 'bfs';
     this.running = false;
     this.stopReason = null;
@@ -71,12 +76,23 @@ export class SimEngine {
 
   // ---------- 事件 ----------
 
+  /** 调 store 的可选方法；store 自身已兜底，这里再包一层，保证任何异常都不会打断仿真 */
+  _storeCall(fn) {
+    if (!this.store) return null;
+    try {
+      return fn();
+    } catch {
+      return null;
+    }
+  }
+
   _recordEvent(event) {
     event.seq = (this._seq += 1);
     this.events.push(event);
     if (this.events.length > kMaxEventsInMemory) {
       this.events.splice(0, this.events.length - kMaxEventsInMemory);
     }
+    this._storeCall(() => this.store.saveEvent(event));
     for (const listener of this.listeners) {
       try {
         listener(event);
@@ -92,7 +108,8 @@ export class SimEngine {
   }
 
   _onRecord(record) {
-    // 终态记录已由 Scheduler 推入 scheduler.records；DB-05 在这里接 store.saveRecord
+    // 终态记录已由 Scheduler 推入 scheduler.records；这里落库（每个终态任务恰好一条记录）
+    this._storeCall(() => this.store.saveRecord(record, { algorithm: this.algorithm }));
   }
 
   /**
@@ -128,6 +145,8 @@ export class SimEngine {
           taskId: result.task.id,
           message: `任务 ${result.task.id} 入队（${result.task.priority}）`,
         });
+        const round = this.auto.active ? this.auto.round : 1;
+        this._storeCall(() => this.store.saveTask(result.task, { round }));
       } else if (result.reason === 'DUPLICATE') {
         const id = task && typeof task.id === 'string' ? task.id : null;
         duplicates.push({
@@ -186,6 +205,7 @@ export class SimEngine {
     this._runMode = 'manual';
     this.auto = { active: false, round: 0, rounds: 0 };
     this._roundsDone = 0;
+    this._runId = this._storeCall(() => this.store.openRun({ mode: 'manual', algorithm: this.algorithm, rounds: 1 }));
     this._emit('RUN_STARTED', { message: `开始运行（手动，算法 ${this.algorithm}）` });
     return { ok: true, running: true };
   }
@@ -213,6 +233,7 @@ export class SimEngine {
     this.stopReason = null;
     this._runMode = 'auto';
     this._roundsDone = 0;
+    this._runId = this._storeCall(() => this.store.openRun({ mode: 'auto', algorithm: this.algorithm, rounds }));
     this._emit('RUN_STARTED', { message: `开始运行（自动 ${rounds} 轮，算法 ${this.algorithm}）` });
     this._emit('AUTO_ROUND_START', { message: `自动调度第 1/${rounds} 轮开始` });
     return { ok: true, running: true, auto: { rounds, round: 1 } };
@@ -237,6 +258,17 @@ export class SimEngine {
       });
     }
     this._emit('RUN_STOPPED', { message: `停止运行：${reason}` });
+    const runId = this._runId;
+    this._runId = null;
+    this._storeCall(() =>
+      this.store.closeRun(runId, {
+        stopReason: reason,
+        roundsDone: this._roundsDone,
+        completedCount: this.scheduler.completedCount,
+        failedCount: this.scheduler.failedCount,
+        abortedCount: this.scheduler.abortedCount,
+      }),
+    );
     return wasAuto;
   }
 
@@ -274,8 +306,11 @@ export class SimEngine {
         return;
       }
       this.auto.round += 1;
-      const reloaded = this.queue.load(this._autoSnapshot);
-      void reloaded;
+      this.queue.load(this._autoSnapshot);
+      const round = this.auto.round;
+      for (const t of this.queue.list()) {
+        this._storeCall(() => this.store.saveTask(t, { round }));
+      }
       this._emit('AUTO_ROUND_START', { message: `自动调度第 ${this.auto.round}/${this.auto.rounds} 轮开始` });
       return;
     }
@@ -357,6 +392,7 @@ export class SimEngine {
     this.auto = { active: false, round: 0, rounds: 0 };
     this._autoSnapshot = null;
     this._roundsDone = 0;
+    this._runId = null;
     this.queue.load([]);
     this.obstacles.clear();
     this.carrier.reset();
