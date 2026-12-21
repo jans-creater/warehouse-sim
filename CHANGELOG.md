@@ -2,7 +2,9 @@
 
 本文件记录每个版本标签对应的主要变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本 `主版本.次版本.修订号`。
 
-## [Unreleased]
+## [0.1.0] - 2026-12-21
+
+> 对应提交05 · 工程基线包；标签 `v0.1.0` 指向 `4fa6ab1`。
 
 ### Added
 - 仓库初始化：README、LICENSE（MIT）、.gitignore、.gitattributes
