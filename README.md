@@ -8,7 +8,7 @@
 
 - 技术栈：Node.js 22（ESM）+ Express 5 + 原生 HTML/CSS/JS + `node:sqlite`（Node 内置）+ `node:test` + GitHub Actions
 - 零构建工具、零前端框架；`npm install` 只装一个包（Express），数据库不新增任何 npm 依赖
-- 当前状态：**可运行原型 V0.1（2026-12-23，提交07 打包）**——核心模块、服务端 17 条路由、看板与历史台账、基准/对比脚本与 97 例单测均已完成；真实服务跑完同一批 10 条任务（167 tick / 157.0 s）连续 3 次结果一致，基础功能自测 22 条通过（失败 0）；提交05/06/07 文档包已成稿，标签 `v0.1.0` 已于 12/21 推送（指向 `4fa6ab1`，提交07 未改代码）
+- 当前状态：**可运行原型 V0.2（2026-12-24，提交08）**——核心模块、服务端 17 条路由、看板与历史台账、基准/对比脚本与 97 例单测均已完成；真实服务跑完同一批 10 条任务（167 tick / 157.0 s）连续 3 次结果一致，基础功能自测 22 条通过（失败 0）；提交05~08 文档包已成稿，标签 `v0.2.0` 已于 12/23 推送（指向 `3bf8284`；与 `v0.1.0` 功能相同，仅版本号升为 0.2.0），系统设计文档已更新到 V2
 
 ## 目录
 
@@ -80,14 +80,14 @@ npm run compare    # 双算法对比：默认地图 × 50 任务 × BFS/A* 各 3
 
 ## 复现步骤（验收演示）
 
-> 提交07 实测环境：Windows 11 x64、Node `v22.23.4`、npm `10.9.9`、Edge `159.0.4402.72`；代码基线 `v0.1.0`（`4fa6ab1`）；完整说明见 [`docs/submissions/07-可运行原型包/07-可运行原型包.md`](docs/submissions/07-可运行原型包/07-可运行原型包.md) §7。
+> 提交07 实测环境：Windows 11 x64、Node `v22.23.4`、npm `10.9.9`、Edge `159.0.4402.72`；截图与自测数据取自代码基线 `v0.1.0`（`4fa6ab1`），当前版本 `v0.2.0`（`3bf8284`）功能相同、仅版本号不同；完整说明见 [`docs/submissions/07-可运行原型包/07-可运行原型包.md`](docs/submissions/07-可运行原型包/07-可运行原型包.md) §7。
 
 ### 从零启动（约 1 分钟）
 
-1. 安装 Node.js ≥ 22.5；`git clone https://github.com/jans-creater/warehouse-sim.git && cd warehouse-sim`（或 `git checkout v0.1.0`）。
+1. 安装 Node.js ≥ 22.5；`git clone https://github.com/jans-creater/warehouse-sim.git && cd warehouse-sim`（或 `git checkout v0.2.0`）。
 2. `npm install` → 约 10 s，仅安装 `express@5.3.0`。
 3. `npm test` → 预期 `tests 97 / pass 97 / fail 0`（约 5~10 s，随机器波动）。
-4. `npm start` → 终端出现 `ExperimentalWarning`（属正常提示）+ `[warehouse-sim v0.1.0] 已启动: http://localhost:3000/`；浏览器打开 <http://localhost:3000/>；`curl http://localhost:3000/health` 返回 `{"ok":true,"name":"warehouse-sim","version":"0.1.0","db":"ok"}`。
+4. `npm start` → 终端出现 `ExperimentalWarning`（属正常提示）+ `[warehouse-sim v0.2.0] 已启动: http://localhost:3000/`；浏览器打开 <http://localhost:3000/>；`curl http://localhost:3000/health` 返回 `{"ok":true,"name":"warehouse-sim","version":"0.2.0","db":"ok"}`。
 5. 需要清空历史时：点看板「清空历史」→ 原生 `confirm` → 确定；或 `curl -X POST http://localhost:3000/api/history/clear -H "Content-Type: application/json" -d '{"confirm":true}'`。
 
 ### 看板演示（验收路径）
@@ -228,7 +228,7 @@ warehouse-sim/
 | 提交05 | 12/21 一 | 工程基线包（环境、依赖、骨架、接口设计、数据库设计初稿、配置说明、README V0.1、首次运行记录） | `docs/submissions/05-工程基线包/`、`src/`、`config/`、`data/`、`tests/`、`scripts/` | `v0.1.0`（12/21 已打） |
 | 提交06 | 12/22 二 | 核心模块开发包 | `docs/submissions/06-核心模块开发包/` | — |
 | 提交07 | 12/23 三 | 可运行原型包（原型 V0.1） | `docs/submissions/07-可运行原型包/`、截图/录屏 | — |
-| 提交08 | 12/24 四 | 周报2 + 中期成果包（原型 V0.2） | `docs/submissions/08-周报2与中期成果包/` | `v0.2.0` |
+| 提交08 | 12/24 四 | 周报2 + 中期成果包（原型 V0.2、设计文档 V2、自测报告、完成矩阵、整改清单、最后一周计划、PPT） | `docs/submissions/08-周报2与中期成果包/`、`docs/design/系统设计文档V2.md` | `v0.2.0`（12/23 已打） |
 | 提交09 | 12/28 一 | 测试与优化包（候选 V1.0） | `docs/submissions/09-测试与优化包/`、`docs/benchmark/` | `v1.0.0-rc.1` |
 | 提交10 | 12/29 二 | 交叉互测报告包 | `docs/submissions/10-交叉互测报告包/` | — |
 | 提交11 | 12/30 三 | 最终交付候选包 | `docs/submissions/11-最终交付候选包/` | `v1.0.0` |
@@ -262,8 +262,9 @@ warehouse-sim/
 | [`docs/plan/开发任务清单.md`](docs/plan/开发任务清单.md) | 看板修复、后端接入与数据库持久化（DB-00~DB-09）逐条清单 |
 | [`docs/plan/git工作流.md`](docs/plan/git工作流.md) | 分支 / PR / 提交信息 / 标签 / 事故急救 |
 | [`docs/design/接口设计.md`](docs/design/接口设计.md) | **REST API 契约 V1.0**：17 条路由、快照字段、错误码、事件、看板两行文本与状态映射 |
-| [`docs/design/数据库设计.md`](docs/design/数据库设计.md) | SQLite 4 表 4 索引、ER、写入时机、约定、保留清理（初稿，DB-08 定稿） |
-| [`docs/design/系统设计文档V1.md`](docs/design/系统设计文档V1.md) | 系统设计文档 V1 + 4 张设计图（`docs/design/assets/`）；V2 在 12/24 对齐实现 |
+| [`docs/design/数据库设计.md`](docs/design/数据库设计.md) | SQLite 4 表 4 索引、ER、写入时机、约定、保留清理与迁移约定（定稿，随提交08） |
+| [`docs/design/系统设计文档V1.md`](docs/design/系统设计文档V1.md) | 系统设计文档 V1 + 4 张设计图（`docs/design/assets/`）；第 1 周设计基线 |
+| [`docs/design/系统设计文档V2.md`](docs/design/系统设计文档V2.md) | 系统设计文档 V2（12/24）：按实际实现对齐接口与状态图、五层架构、配置常量、数据库范围变更说明、完成矩阵 |
 | [`docs/design/前端看板需求文档.md`](docs/design/前端看板需求文档.md) | 看板需求与验收口径（含历史台账区块） |
 | [`docs/benchmark/基准测定-原始记录.md`](docs/benchmark/基准测定-原始记录.md) | FR-B-05 基准实测原始输出（含落库开销、参数标定与差异声明） |
 | [`docs/benchmark/双算法对比.md`](docs/benchmark/双算法对比.md) | FR-E-05 BFS vs A* 对比原始输出与代价说明 |
@@ -273,6 +274,7 @@ warehouse-sim/
 | [`docs/submissions/05-工程基线包/`](docs/submissions/05-工程基线包/) | 提交05 成稿：环境记录、依赖与许可、骨架说明、首次运行记录、个人贡献记录 |
 | [`docs/submissions/06-核心模块开发包/`](docs/submissions/06-核心模块开发包/) | 提交06 成稿：模块源码与提交记录、功能—模块—接口对应表、单元测试记录、典型调试记录、接口变更说明、AI 使用及验证记录 |
 | [`docs/submissions/07-可运行原型包/`](docs/submissions/07-可运行原型包/) | 提交07 成稿：可运行原型 V0.1 说明、基础功能自测表（22 条）、3 张运行截图、测试日志、已知问题、功能完成度统计、更新后的 README 与复现步骤 |
+| [`docs/submissions/08-周报2与中期成果包/`](docs/submissions/08-周报2与中期成果包/) | 提交08 成稿：周报2、原型 V0.2 说明、自测报告、功能完成矩阵、提交记录、整改清单、最后一周计划、答辩 PPT（6 页） |
 
 ## AI 使用声明
 
