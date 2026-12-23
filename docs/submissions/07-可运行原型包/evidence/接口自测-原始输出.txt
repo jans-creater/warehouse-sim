@@ -1,0 +1,989 @@
+[PASS] TC-ENV-01 | 环境/服务 | GET /health
+       预期: HTTP 200，{ok:true, name:"warehouse-sim", version:"0.1.0", db:"ok"}
+       实际: HTTP 200 {"ok":true,"name":"warehouse-sim","version":"0.1.0","db":"ok"}
+[PASS] TC-B01-01 | FR-B-01 | POST /api/tasks/load-sample（12 条示例含 2 条重复）
+       预期: 新增 10 条；重复 2 条：T-005 重复于 T-003、T-012 重复于 T-001；queueSize=10
+       实际: added=10 条 [T-001,T-002,T-003,T-004,T-006,T-007,T-008,T-009,T-010,T-011]；duplicates=T-005→重复于T-003(升级=false)；T-012→重复于T-001(升级=false)；queueSize=10
+[PASS] TC-B01-02 | FR-B-01 | GET /api/state 查看队列顺序
+       预期: 高优先级 3 条在前、再中 4 条、再低 3 条；同优先级按录入顺序
+       实际: T-001(high) T-003(high) T-010(high) T-002(normal) T-006(normal) T-008(normal) T-011(normal) T-004(low) T-007(low) T-009(low)
+[PASS] TC-B03-01a | FR-B-03 | POST /api/run 开始手动运行
+       预期: HTTP 200 {ok:true, running:true}
+       实际: HTTP 200 {"ok":true,"running":true}
+[PASS] TC-B02-01 | FR-B-02 | T-001 (0,0)→(0,11) 规划路径（默认 BFS）
+       预期: 路径从 (0,0) 到 (0,11)、相邻点四邻域连通、全部可走格、不穿货架；长度 12 点 / 11 步
+       实际: 12 点/11 步：(0,0)→(0,1)→(0,2)→(0,3)→(0,4)→(0,5)→(0,6)→(0,7)→(0,8)→(0,9)→(0,10)→(0,11)；tick=4，状态=规划→执行中
+[PASS] TC-B04-01 | FR-B-04 | 看板两行文本与 /api/state 字段逐字段对照（tick=4 执行中）
+       预期: 第 1 行「当前任务：T-001 ｜ 状态：执行中」；第 2 行「进度：3/12 个路径点 ｜ 累计完成：0」
+       实际: line1=「当前任务：T-001 ｜ 状态：执行中」；line2=「进度：3/12 个路径点 ｜ 累计完成：0」；carrier=(0,2)
+[PASS] TC-B03-01b | FR-B-03 | 单步推进 T-001 直至完成（含 2 tick 停靠）
+       预期: tick 15 进入 DONE（状态序列：执行中→完成；累计完成 1；记录 DONE 1 条，用时 15 tick）
+       实际: DONE tick=15；序列=5:EXECUTING → 6:EXECUTING → 7:EXECUTING → 8:EXECUTING → 9:EXECUTING → 10:EXECUTING → 11:EXECUTING → 12:EXECUTING → 13:EXECUTING → 14:EXECUTING → 15:DONE；累计完成=1；stats={"total":1,"done":1,"failed":0,"aborted":0,"totalTicks":15,"totalMs":900000,"avgMs":900000,"maxMs":900000,"minMs":900000}
+[PASS] TC-B03-02 | FR-B-03 | 执行中 POST /api/interrupt {reason:"演示中断"}
+       预期: 返回 lastError={taskId:"T-003", code:"INTERRUPTED", reason:"演示中断"}；状态回待命；abortedCount=1；历史台账写入 1 条 ABORTED（T-003）
+       实际: 中断前 tick=18 T-003/EXECUTING 进度 1/21；返回 HTTP 200 {"ok":true,"lastError":{"taskId":"T-003","code":"INTERRUPTED","reason":"演示中断"}}；中断后 state=IDLE(待命) abortedCount=1 currentTaskId=null；ABORTED 历史记录 1 条（taskId=T-003，reason=演示中断）
+[PASS] TC-B02-02 | FR-B-02 / FR-E-05 | 非法障碍格：货架(5,5)、起点站台(0,0)、小车所在格(0,2)、越界(99,0)、非整数(1.5,3)
+       预期: 均返回 HTTP 400 {ok:false, reason:"INVALID_CELL"}，不崩溃不改变障碍
+       实际: HTTP 400:INVALID_CELL；HTTP 400:INVALID_CELL；HTTP 400:INVALID_CELL；HTTP 400:INVALID_CELL；HTTP 400:INVALID_CELL
+[PASS] TC-E05-01 | FR-E-05 | 执行中给下一格 (0,3) 加动态障碍 → 推进 2 tick
+       预期: tick5 进入 AVOIDING(避让)，tick6 重规划成功回 EXECUTING，事件含 YIELD_START / REPLANNED / YIELD_END；新路径绕开 (0,3) 且全可走相邻
+       实际: 加障碍 HTTP 200 [{"r":0,"c":3}]；tick5=AVOIDING(避让)；tick6=EXECUTING(执行中)；重规划事件=「重规划成功：19 步 / 20 个路径点」；新路径=20 点/19 步：(0,2)→(0,1)→(0,0)→(1,0)→(2,0)→(3,0)→(3,1)→(3,2)→(3,3)→(3,4)→(3,5)→(3,6)→(2,6)→(1,6)→(0,6)→(0,7)→(0,8)→(0,9)→(0,10)→(0,11)；绕开(0,3)=true
+[PASS] TC-E05-02 | FR-E-05 | 沿重规划路径继续推进至 T-001 完成
+       预期: 绕行后到达终点 DONE，累计完成 1，任务记录 DONE；不再进入避让（临时障碍仍在）
+       实际: DONE tick=27；累计完成=1；再次避让=false；最后事件=「任务 T-001 完成，用时 27 tick」
+[PASS] TC-E05-03 | FR-E-05 | 移除动态障碍 (0,3)
+       预期: HTTP 200 obstacles 清空
+       实际: HTTP 200 {"ok":true,"obstacles":[]}
+[PASS] TC-E05-04 | FR-E-05 | POST /api/config 切换算法：非法 "dijkstra" → 合法 "astar"，再跑 T-001
+       预期: 非法算法 400 INVALID_ALGORITHM；切换返回 algorithm:"astar"；T-001 规划事件标 astar，路径 11 步/12 点与 BFS 一致
+       实际: 非法=400:INVALID_ALGORITHM；切换=200:{"ok":true,"algorithm":"astar"}；规划事件=「规划成功：11 步 / 12 个路径点（astar）」；路径 12 点
+[PASS] TC-E01-01 | FR-E-01 | POST /api/auto {rounds:1}，逐步推进至自动停
+       预期: 受理 running:true；跑满 1 轮后 running:false、stopReason:"ROUNDS_DONE"、completedCount:10、stats.totalTicks:157
+       实际: 受理 HTTP 200 {"ok":true,"running":true,"auto":{"rounds":1,"round":1}}；共推进 167 tick；终态 running=false stopReason=ROUNDS_DONE completedCount=10 stats.totalTicks=157 total=10 done=10
+[PASS] TC-E03-01 | FR-E-03 | 自动 1 轮结束后读取 /api/state 的 stats（本站 kStepMs=60000 仅用于脚本隔离）
+       预期: total=10、done=10、totalTicks=157；平均值=157/total 与极值自洽（无 NaN）
+       实际: stats={"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":9420000,"avgMs":942000,"maxMs":1440000,"minMs":600000}
+[PASS] TC-B02-03 | FR-B-02 / FR-B-03 | 录入起点在货架 (1,1) 的任务 T-BAD-START（终点 (0,11)）→ 运行 → 单步 2 tick
+       预期: 入队成功；tick1 规划、tick2 规划失败返回原因 BLOCKED_START；状态回待命不崩溃；failedCount=1；历史写入 FAILED 记录（reason=BLOCKED_START）
+       实际: 入队 added=["T-BAD-START"]；tick2 state=IDLE；failedCount=1 lastError={"taskId":"T-BAD-START","code":"BLOCKED_START"}；FAILED 记录=1 条（taskId=T-BAD-START，reason=BLOCKED_START，status=FAILED）
+[PASS] TC-ERR-01 | 边界/异常 | 空队列开始、轮数非法、请求体非法、越界任务、未知接口、非法查询参数
+       预期: 空队列 409 QUEUE_EMPTY；rounds=0/51 → 400 INVALID_ROUNDS；空对象/坏 JSON → 400 INVALID_BODY；越界任务 200 且 rejected 1 条 INVALID_TASK；未知接口 404 NOT_FOUND；limit=0 400 INVALID_QUERY
+       实际: run=409:QUEUE_EMPTY；auto0=400:INVALID_ROUNDS；auto51=400:INVALID_ROUNDS；空对象=400:INVALID_BODY；坏JSON=400:INVALID_BODY；越界任务=200:rejected=[{"index":0,"reason":"INVALID_TASK"}]；未知=404:NOT_FOUND；limit0=400:INVALID_QUERY
+[PASS] TC-DB-01 | DB-01~07（工程扩展） | 历史台账累计 → 清空缺 confirm → 带 confirm:true 清空 → 再查
+       预期: 累计统计与执行次数自洽（DONE 与 ABORTED 记录在库，重启前可查）；缺 confirm 400 CONFIRM_REQUIRED；带 confirm:true 清空后统计归零
+       实际: 清空前 stats.total=15（done=12 aborted=2 failed=1），最近记录 15 条、分页接口 total=15、批次数=5；缺 confirm=400:CONFIRM_REQUIRED；清空=200 cleared={"runs":5,"tasks":41,"records":15,"events":279}；清空后 total=0 最近记录=0 批次数=0
+
+===== 汇总：18/18 通过 =====
+RAW_JSON_BEGIN
+{
+  "baseUrl": "http://127.0.0.1:62272",
+  "total": 18,
+  "passed": 18,
+  "results": [
+    {
+      "id": "TC-ENV-01",
+      "fr": "环境/服务",
+      "op": "GET /health",
+      "expected": "HTTP 200，{ok:true, name:\"warehouse-sim\", version:\"0.1.0\", db:\"ok\"}",
+      "actual": "HTTP 200 {\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"0.1.0\",\"db\":\"ok\"}",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-B01-01",
+      "fr": "FR-B-01",
+      "op": "POST /api/tasks/load-sample（12 条示例含 2 条重复）",
+      "expected": "新增 10 条；重复 2 条：T-005 重复于 T-003、T-012 重复于 T-001；queueSize=10",
+      "actual": "added=10 条 [T-001,T-002,T-003,T-004,T-006,T-007,T-008,T-009,T-010,T-011]；duplicates=T-005→重复于T-003(升级=false)；T-012→重复于T-001(升级=false)；queueSize=10",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-B01-02",
+      "fr": "FR-B-01",
+      "op": "GET /api/state 查看队列顺序",
+      "expected": "高优先级 3 条在前、再中 4 条、再低 3 条；同优先级按录入顺序",
+      "actual": "T-001(high) T-003(high) T-010(high) T-002(normal) T-006(normal) T-008(normal) T-011(normal) T-004(low) T-007(low) T-009(low)",
+      "ok": true,
+      "evidence": "截图 evidence/01-待命已入队.png"
+    },
+    {
+      "id": "TC-B03-01a",
+      "fr": "FR-B-03",
+      "op": "POST /api/run 开始手动运行",
+      "expected": "HTTP 200 {ok:true, running:true}",
+      "actual": "HTTP 200 {\"ok\":true,\"running\":true}",
+      "ok": true,
+      "evidence": "截图 evidence/02-执行中.png"
+    },
+    {
+      "id": "TC-B02-01",
+      "fr": "FR-B-02",
+      "op": "T-001 (0,0)→(0,11) 规划路径（默认 BFS）",
+      "expected": "路径从 (0,0) 到 (0,11)、相邻点四邻域连通、全部可走格、不穿货架；长度 12 点 / 11 步",
+      "actual": "12 点/11 步：(0,0)→(0,1)→(0,2)→(0,3)→(0,4)→(0,5)→(0,6)→(0,7)→(0,8)→(0,9)→(0,10)→(0,11)；tick=4，状态=规划→执行中",
+      "ok": true,
+      "evidence": "evidence/02-执行中.png 地图蓝虚线 + evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-B04-01",
+      "fr": "FR-B-04",
+      "op": "看板两行文本与 /api/state 字段逐字段对照（tick=4 执行中）",
+      "expected": "第 1 行「当前任务：T-001 ｜ 状态：执行中」；第 2 行「进度：3/12 个路径点 ｜ 累计完成：0」",
+      "actual": "line1=「当前任务：T-001 ｜ 状态：执行中」；line2=「进度：3/12 个路径点 ｜ 累计完成：0」；carrier=(0,2)",
+      "ok": true,
+      "evidence": "截图 evidence/02-执行中.png（页面顶部两行字与地图、当前任务卡同屏）"
+    },
+    {
+      "id": "TC-B03-01b",
+      "fr": "FR-B-03",
+      "op": "单步推进 T-001 直至完成（含 2 tick 停靠）",
+      "expected": "tick 15 进入 DONE（状态序列：执行中→完成；累计完成 1；记录 DONE 1 条，用时 15 tick）",
+      "actual": "DONE tick=15；序列=5:EXECUTING → 6:EXECUTING → 7:EXECUTING → 8:EXECUTING → 9:EXECUTING → 10:EXECUTING → 11:EXECUTING → 12:EXECUTING → 13:EXECUTING → 14:EXECUTING → 15:DONE；累计完成=1；stats={\"total\":1,\"done\":1,\"failed\":0,\"aborted\":0,\"totalTicks\":15,\"totalMs\":900000,\"avgMs\":900000,\"maxMs\":900000,\"minMs\":900000}",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-B03-02",
+      "fr": "FR-B-03",
+      "op": "执行中 POST /api/interrupt {reason:\"演示中断\"}",
+      "expected": "返回 lastError={taskId:\"T-003\", code:\"INTERRUPTED\", reason:\"演示中断\"}；状态回待命；abortedCount=1；历史台账写入 1 条 ABORTED（T-003）",
+      "actual": "中断前 tick=18 T-003/EXECUTING 进度 1/21；返回 HTTP 200 {\"ok\":true,\"lastError\":{\"taskId\":\"T-003\",\"code\":\"INTERRUPTED\",\"reason\":\"演示中断\"}}；中断后 state=IDLE(待命) abortedCount=1 currentTaskId=null；ABORTED 历史记录 1 条（taskId=T-003，reason=演示中断）",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-B02-02",
+      "fr": "FR-B-02 / FR-E-05",
+      "op": "非法障碍格：货架(5,5)、起点站台(0,0)、小车所在格(0,2)、越界(99,0)、非整数(1.5,3)",
+      "expected": "均返回 HTTP 400 {ok:false, reason:\"INVALID_CELL\"}，不崩溃不改变障碍",
+      "actual": "HTTP 400:INVALID_CELL；HTTP 400:INVALID_CELL；HTTP 400:INVALID_CELL；HTTP 400:INVALID_CELL；HTTP 400:INVALID_CELL",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-E05-01",
+      "fr": "FR-E-05",
+      "op": "执行中给下一格 (0,3) 加动态障碍 → 推进 2 tick",
+      "expected": "tick5 进入 AVOIDING(避让)，tick6 重规划成功回 EXECUTING，事件含 YIELD_START / REPLANNED / YIELD_END；新路径绕开 (0,3) 且全可走相邻",
+      "actual": "加障碍 HTTP 200 [{\"r\":0,\"c\":3}]；tick5=AVOIDING(避让)；tick6=EXECUTING(执行中)；重规划事件=「重规划成功：19 步 / 20 个路径点」；新路径=20 点/19 步：(0,2)→(0,1)→(0,0)→(1,0)→(2,0)→(3,0)→(3,1)→(3,2)→(3,3)→(3,4)→(3,5)→(3,6)→(2,6)→(1,6)→(0,6)→(0,7)→(0,8)→(0,9)→(0,10)→(0,11)；绕开(0,3)=true",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-E05-02",
+      "fr": "FR-E-05",
+      "op": "沿重规划路径继续推进至 T-001 完成",
+      "expected": "绕行后到达终点 DONE，累计完成 1，任务记录 DONE；不再进入避让（临时障碍仍在）",
+      "actual": "DONE tick=27；累计完成=1；再次避让=false；最后事件=「任务 T-001 完成，用时 27 tick」",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-E05-03",
+      "fr": "FR-E-05",
+      "op": "移除动态障碍 (0,3)",
+      "expected": "HTTP 200 obstacles 清空",
+      "actual": "HTTP 200 {\"ok\":true,\"obstacles\":[]}",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-E05-04",
+      "fr": "FR-E-05",
+      "op": "POST /api/config 切换算法：非法 \"dijkstra\" → 合法 \"astar\"，再跑 T-001",
+      "expected": "非法算法 400 INVALID_ALGORITHM；切换返回 algorithm:\"astar\"；T-001 规划事件标 astar，路径 11 步/12 点与 BFS 一致",
+      "actual": "非法=400:INVALID_ALGORITHM；切换=200:{\"ok\":true,\"algorithm\":\"astar\"}；规划事件=「规划成功：11 步 / 12 个路径点（astar）」；路径 12 点",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt；对比数据见 docs/benchmark/双算法对比.md"
+    },
+    {
+      "id": "TC-E01-01",
+      "fr": "FR-E-01",
+      "op": "POST /api/auto {rounds:1}，逐步推进至自动停",
+      "expected": "受理 running:true；跑满 1 轮后 running:false、stopReason:\"ROUNDS_DONE\"、completedCount:10、stats.totalTicks:157",
+      "actual": "受理 HTTP 200 {\"ok\":true,\"running\":true,\"auto\":{\"rounds\":1,\"round\":1}}；共推进 167 tick；终态 running=false stopReason=ROUNDS_DONE completedCount=10 stats.totalTicks=157 total=10 done=10",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt；三次连续性见 evidence/三次复现-原始输出.json"
+    },
+    {
+      "id": "TC-E03-01",
+      "fr": "FR-E-03",
+      "op": "自动 1 轮结束后读取 /api/state 的 stats（本站 kStepMs=60000 仅用于脚本隔离）",
+      "expected": "total=10、done=10、totalTicks=157；平均值=157/total 与极值自洽（无 NaN）",
+      "actual": "stats={\"total\":10,\"done\":10,\"failed\":0,\"aborted\":0,\"totalTicks\":157,\"totalMs\":9420000,\"avgMs\":942000,\"maxMs\":1440000,\"minMs\":600000}",
+      "ok": true,
+      "evidence": "evidence/待命/完成截图与 evidence/三次复现-原始输出.json"
+    },
+    {
+      "id": "TC-B02-03",
+      "fr": "FR-B-02 / FR-B-03",
+      "op": "录入起点在货架 (1,1) 的任务 T-BAD-START（终点 (0,11)）→ 运行 → 单步 2 tick",
+      "expected": "入队成功；tick1 规划、tick2 规划失败返回原因 BLOCKED_START；状态回待命不崩溃；failedCount=1；历史写入 FAILED 记录（reason=BLOCKED_START）",
+      "actual": "入队 added=[\"T-BAD-START\"]；tick2 state=IDLE；failedCount=1 lastError={\"taskId\":\"T-BAD-START\",\"code\":\"BLOCKED_START\"}；FAILED 记录=1 条（taskId=T-BAD-START，reason=BLOCKED_START，status=FAILED）",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt；NO_PATH/BLOCKED_GOAL/OUT_OF_BOUNDS 另见 tests/router.test.js"
+    },
+    {
+      "id": "TC-ERR-01",
+      "fr": "边界/异常",
+      "op": "空队列开始、轮数非法、请求体非法、越界任务、未知接口、非法查询参数",
+      "expected": "空队列 409 QUEUE_EMPTY；rounds=0/51 → 400 INVALID_ROUNDS；空对象/坏 JSON → 400 INVALID_BODY；越界任务 200 且 rejected 1 条 INVALID_TASK；未知接口 404 NOT_FOUND；limit=0 400 INVALID_QUERY",
+      "actual": "run=409:QUEUE_EMPTY；auto0=400:INVALID_ROUNDS；auto51=400:INVALID_ROUNDS；空对象=400:INVALID_BODY；坏JSON=400:INVALID_BODY；越界任务=200:rejected=[{\"index\":0,\"reason\":\"INVALID_TASK\"}]；未知=404:NOT_FOUND；limit0=400:INVALID_QUERY",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt"
+    },
+    {
+      "id": "TC-DB-01",
+      "fr": "DB-01~07（工程扩展）",
+      "op": "历史台账累计 → 清空缺 confirm → 带 confirm:true 清空 → 再查",
+      "expected": "累计统计与执行次数自洽（DONE 与 ABORTED 记录在库，重启前可查）；缺 confirm 400 CONFIRM_REQUIRED；带 confirm:true 清空后统计归零",
+      "actual": "清空前 stats.total=15（done=12 aborted=2 failed=1），最近记录 15 条、分页接口 total=15、批次数=5；缺 confirm=400:CONFIRM_REQUIRED；清空=200 cleared={\"runs\":5,\"tasks\":41,\"records\":15,\"events\":279}；清空后 total=0 最近记录=0 批次数=0",
+      "ok": true,
+      "evidence": "evidence/接口自测原始输出.txt；页面区块见 evidence/03-全部完成.png"
+    }
+  ],
+  "raw": {
+    "health": {
+      "status": 200,
+      "data": {
+        "ok": true,
+        "name": "warehouse-sim",
+        "version": "0.1.0",
+        "db": "ok"
+      }
+    },
+    "loadSample": {
+      "status": 200,
+      "data": {
+        "ok": true,
+        "added": [
+          "T-001",
+          "T-002",
+          "T-003",
+          "T-004",
+          "T-006",
+          "T-007",
+          "T-008",
+          "T-009",
+          "T-010",
+          "T-011"
+        ],
+        "duplicates": [
+          {
+            "index": 4,
+            "id": "T-005",
+            "reason": "DUPLICATE",
+            "duplicateOf": "T-003",
+            "upgraded": false
+          },
+          {
+            "index": 11,
+            "id": "T-012",
+            "reason": "DUPLICATE",
+            "duplicateOf": "T-001",
+            "upgraded": false
+          }
+        ],
+        "rejected": [],
+        "queueSize": 10
+      }
+    },
+    "run": {
+      "status": 200,
+      "data": {
+        "ok": true,
+        "running": true
+      }
+    },
+    "t001Path": {
+      "tick": 4,
+      "taskId": "T-001",
+      "path": "(0,0)→(0,1)→(0,2)→(0,3)→(0,4)→(0,5)→(0,6)→(0,7)→(0,8)→(0,9)→(0,10)→(0,11)",
+      "length": 12
+    },
+    "t001Done": {
+      "doneAt": 15,
+      "seq": [
+        "5:EXECUTING",
+        "6:EXECUTING",
+        "7:EXECUTING",
+        "8:EXECUTING",
+        "9:EXECUTING",
+        "10:EXECUTING",
+        "11:EXECUTING",
+        "12:EXECUTING",
+        "13:EXECUTING",
+        "14:EXECUTING",
+        "15:DONE"
+      ],
+      "completedCount": 1,
+      "stats": {
+        "total": 1,
+        "done": 1,
+        "failed": 0,
+        "aborted": 0,
+        "totalTicks": 15,
+        "totalMs": 900000,
+        "avgMs": 900000,
+        "maxMs": 900000,
+        "minMs": 900000
+      },
+      "events": [
+        {
+          "seq": 24,
+          "tick": 11,
+          "type": "MOVED",
+          "taskId": "T-001",
+          "message": "移动到 (0,9)"
+        },
+        {
+          "seq": 25,
+          "tick": 12,
+          "type": "MOVED",
+          "taskId": "T-001",
+          "message": "移动到 (0,10)"
+        },
+        {
+          "seq": 26,
+          "tick": 13,
+          "type": "MOVED",
+          "taskId": "T-001",
+          "message": "移动到 (0,11)"
+        },
+        {
+          "seq": 27,
+          "tick": 13,
+          "type": "DWELL",
+          "taskId": "T-001",
+          "message": "到达终点，停靠 2 tick"
+        },
+        {
+          "seq": 28,
+          "tick": 15,
+          "type": "TASK_DONE",
+          "taskId": "T-001",
+          "message": "任务 T-001 完成，用时 15 tick"
+        }
+      ]
+    },
+    "interrupt": {
+      "before": {
+        "tick": 18,
+        "state": "EXECUTING",
+        "taskId": "T-003",
+        "progress": {
+          "done": 1,
+          "total": 21
+        }
+      },
+      "response": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "lastError": {
+            "taskId": "T-003",
+            "code": "INTERRUPTED",
+            "reason": "演示中断"
+          }
+        }
+      },
+      "after": {
+        "state": "IDLE",
+        "abortedCount": 1,
+        "lastError": {
+          "taskId": "T-003",
+          "code": "INTERRUPTED",
+          "reason": "演示中断"
+        },
+        "currentTaskId": null
+      },
+      "histAborted": {
+        "ok": true,
+        "total": 1,
+        "limit": 20,
+        "offset": 0,
+        "records": [
+          {
+            "id": 2,
+            "runId": 1,
+            "taskId": "T-003",
+            "status": "ABORTED",
+            "ticks": 2,
+            "pathPoints": 21,
+            "waitTicks": 0,
+            "reason": "演示中断",
+            "algorithm": "bfs",
+            "createdAt": "2026-12-23T10:51:32.164Z"
+          }
+        ]
+      },
+      "histDoneTotal": 1
+    },
+    "invalidObstacles": {
+      "badShelf": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_CELL",
+          "message": "格子非法：需在界内、可走、非站台、非小车当前位置"
+        }
+      },
+      "badStation": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_CELL",
+          "message": "格子非法：需在界内、可走、非站台、非小车当前位置"
+        }
+      },
+      "badCarrier": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_CELL",
+          "message": "格子非法：需在界内、可走、非站台、非小车当前位置"
+        }
+      },
+      "badOut": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_CELL",
+          "message": "格子非法：需在界内、可走、非站台、非小车当前位置"
+        }
+      },
+      "badFloat": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_CELL",
+          "message": "格子非法：需在界内、可走、非站台、非小车当前位置"
+        }
+      }
+    },
+    "avoidance": {
+      "posBefore": {
+        "r": 0,
+        "c": 2
+      },
+      "obstacleAdd": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "obstacles": [
+            {
+              "r": 0,
+              "c": 3
+            }
+          ]
+        }
+      },
+      "tick5": {
+        "state": "AVOIDING",
+        "stateLabel": "避让",
+        "pos": {
+          "r": 0,
+          "c": 2
+        },
+        "progress": {
+          "done": 3,
+          "total": 12
+        }
+      },
+      "tick6": {
+        "state": "EXECUTING",
+        "stateLabel": "执行中",
+        "path": [
+          {
+            "r": 0,
+            "c": 2
+          },
+          {
+            "r": 0,
+            "c": 1
+          },
+          {
+            "r": 0,
+            "c": 0
+          },
+          {
+            "r": 1,
+            "c": 0
+          },
+          {
+            "r": 2,
+            "c": 0
+          },
+          {
+            "r": 3,
+            "c": 0
+          },
+          {
+            "r": 3,
+            "c": 1
+          },
+          {
+            "r": 3,
+            "c": 2
+          },
+          {
+            "r": 3,
+            "c": 3
+          },
+          {
+            "r": 3,
+            "c": 4
+          },
+          {
+            "r": 3,
+            "c": 5
+          },
+          {
+            "r": 3,
+            "c": 6
+          },
+          {
+            "r": 2,
+            "c": 6
+          },
+          {
+            "r": 1,
+            "c": 6
+          },
+          {
+            "r": 0,
+            "c": 6
+          },
+          {
+            "r": 0,
+            "c": 7
+          },
+          {
+            "r": 0,
+            "c": 8
+          },
+          {
+            "r": 0,
+            "c": 9
+          },
+          {
+            "r": 0,
+            "c": 10
+          },
+          {
+            "r": 0,
+            "c": 11
+          }
+        ],
+        "progress": {
+          "done": 1,
+          "total": 20
+        }
+      },
+      "replannedEvent": {
+        "seq": 20,
+        "tick": 6,
+        "type": "REPLANNED",
+        "taskId": "T-001",
+        "message": "重规划成功：19 步 / 20 个路径点"
+      },
+      "eventsTail": [
+        {
+          "seq": 17,
+          "tick": 3,
+          "type": "MOVED",
+          "taskId": "T-001",
+          "message": "移动到 (0,1)"
+        },
+        {
+          "seq": 18,
+          "tick": 4,
+          "type": "MOVED",
+          "taskId": "T-001",
+          "message": "移动到 (0,2)"
+        },
+        {
+          "seq": 19,
+          "tick": 5,
+          "type": "YIELD_START",
+          "taskId": "T-001",
+          "message": "下一步 (0,3) 被占用，进入避让"
+        },
+        {
+          "seq": 20,
+          "tick": 6,
+          "type": "REPLANNED",
+          "taskId": "T-001",
+          "message": "重规划成功：19 步 / 20 个路径点"
+        },
+        {
+          "seq": 21,
+          "tick": 6,
+          "type": "YIELD_END",
+          "taskId": "T-001",
+          "message": "避让结束，恢复执行"
+        }
+      ],
+      "finish": {
+        "doneAt": 27,
+        "completedCount": 1,
+        "path": [
+          {
+            "r": 0,
+            "c": 2
+          },
+          {
+            "r": 0,
+            "c": 1
+          },
+          {
+            "r": 0,
+            "c": 0
+          },
+          {
+            "r": 1,
+            "c": 0
+          },
+          {
+            "r": 2,
+            "c": 0
+          },
+          {
+            "r": 3,
+            "c": 0
+          },
+          {
+            "r": 3,
+            "c": 1
+          },
+          {
+            "r": 3,
+            "c": 2
+          },
+          {
+            "r": 3,
+            "c": 3
+          },
+          {
+            "r": 3,
+            "c": 4
+          },
+          {
+            "r": 3,
+            "c": 5
+          },
+          {
+            "r": 3,
+            "c": 6
+          },
+          {
+            "r": 2,
+            "c": 6
+          },
+          {
+            "r": 1,
+            "c": 6
+          },
+          {
+            "r": 0,
+            "c": 6
+          },
+          {
+            "r": 0,
+            "c": 7
+          },
+          {
+            "r": 0,
+            "c": 8
+          },
+          {
+            "r": 0,
+            "c": 9
+          },
+          {
+            "r": 0,
+            "c": 10
+          },
+          {
+            "r": 0,
+            "c": 11
+          }
+        ],
+        "progress": {
+          "done": 20,
+          "total": 20
+        },
+        "taskDoneEvent": [
+          {
+            "seq": 42,
+            "tick": 27,
+            "type": "TASK_DONE",
+            "taskId": "T-001",
+            "message": "任务 T-001 完成，用时 27 tick"
+          }
+        ]
+      },
+      "remove": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "obstacles": []
+        }
+      }
+    },
+    "astar": {
+      "badAlgo": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_ALGORITHM",
+          "message": "algorithm 只能是 bfs 或 astar"
+        }
+      },
+      "setA": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "algorithm": "astar"
+        }
+      },
+      "algorithm": "astar",
+      "planEvent": {
+        "seq": 16,
+        "tick": 2,
+        "type": "PLAN_OK",
+        "taskId": "T-001",
+        "message": "规划成功：11 步 / 12 个路径点（astar）"
+      },
+      "pathLength": 12
+    },
+    "auto": {
+      "response": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "running": true,
+          "auto": {
+            "rounds": 1,
+            "round": 1
+          }
+        }
+      },
+      "ticks": 167,
+      "fin": {
+        "tick": 167,
+        "state": "IDLE",
+        "stopReason": "ROUNDS_DONE",
+        "completedCount": 10,
+        "auto": {
+          "active": false,
+          "round": 1,
+          "rounds": 1
+        },
+        "stats": {
+          "total": 10,
+          "done": 10,
+          "failed": 0,
+          "aborted": 0,
+          "totalTicks": 157,
+          "totalMs": 9420000,
+          "avgMs": 942000,
+          "maxMs": 1440000,
+          "minMs": 600000
+        }
+      }
+    },
+    "failedPlan": {
+      "addTask": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "added": [
+            "T-BAD-START"
+          ],
+          "duplicates": [],
+          "rejected": [],
+          "queueSize": 1
+        }
+      },
+      "run": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "running": true
+        }
+      },
+      "tick2": {
+        "ok": true,
+        "tick": 2,
+        "state": "IDLE",
+        "stateLabel": "待命"
+      },
+      "state": {
+        "state": "IDLE",
+        "failedCount": 1,
+        "completedCount": 0,
+        "lastError": {
+          "taskId": "T-BAD-START",
+          "code": "BLOCKED_START"
+        },
+        "stats": {
+          "total": 1,
+          "done": 0,
+          "failed": 1,
+          "aborted": 0,
+          "totalTicks": 2,
+          "totalMs": 120000,
+          "avgMs": 120000,
+          "maxMs": 120000,
+          "minMs": 120000
+        }
+      },
+      "failedRecord": {
+        "ok": true,
+        "total": 1,
+        "limit": 20,
+        "offset": 0,
+        "records": [
+          {
+            "id": 15,
+            "runId": 5,
+            "taskId": "T-BAD-START",
+            "status": "FAILED",
+            "ticks": 2,
+            "pathPoints": 0,
+            "waitTicks": 0,
+            "reason": "BLOCKED_START",
+            "algorithm": "bfs",
+            "createdAt": "2026-12-23T10:51:32.755Z"
+          }
+        ]
+      }
+    },
+    "errors": {
+      "emptyRun": {
+        "status": 409,
+        "data": {
+          "ok": false,
+          "reason": "QUEUE_EMPTY",
+          "message": "队列为空，无法开始"
+        }
+      },
+      "badRounds0": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_ROUNDS",
+          "message": "rounds 必须是 1~50 的整数"
+        }
+      },
+      "badRounds51": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_ROUNDS",
+          "message": "rounds 必须是 1~50 的整数"
+        }
+      },
+      "badBody": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_BODY",
+          "message": "请求体不是合法 JSON"
+        }
+      },
+      "badJson": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_BODY",
+          "message": "请求体不是合法 JSON"
+        }
+      },
+      "badTask": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "added": [],
+          "duplicates": [],
+          "rejected": [
+            {
+              "index": 0,
+              "reason": "INVALID_TASK"
+            }
+          ],
+          "queueSize": 0
+        }
+      },
+      "unknown": {
+        "status": 404,
+        "data": {
+          "ok": false,
+          "reason": "NOT_FOUND",
+          "message": "接口不存在"
+        }
+      },
+      "badQuery": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "INVALID_QUERY",
+          "message": "limit 需为 1~200 的整数"
+        }
+      }
+    },
+    "history": {
+      "before": {
+        "stats": {
+          "total": 15,
+          "done": 12,
+          "failed": 1,
+          "aborted": 2,
+          "totalTicks": 205,
+          "totalMs": 12300000,
+          "avgMs": 820000,
+          "maxMs": 1620000,
+          "minMs": 120000
+        },
+        "recentRecords": 15,
+        "recordsTotal": 15,
+        "runsCount": 5,
+        "records": [
+          "T-BAD-START:FAILED:BLOCKED_START",
+          "T-009:DONE:",
+          "T-007:DONE:",
+          "T-004:DONE:",
+          "T-011:DONE:",
+          "T-008:DONE:",
+          "T-006:DONE:",
+          "T-002:DONE:",
+          "T-010:DONE:",
+          "T-003:DONE:",
+          "T-001:DONE:",
+          "T-001:ABORTED:ABORTED",
+          "T-001:DONE:",
+          "T-003:ABORTED:演示中断",
+          "T-001:DONE:"
+        ]
+      },
+      "noConfirm": {
+        "status": 400,
+        "data": {
+          "ok": false,
+          "reason": "CONFIRM_REQUIRED",
+          "message": "需要 {confirm:true} 才会清空历史"
+        }
+      },
+      "cleared": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "cleared": {
+            "runs": 5,
+            "tasks": 41,
+            "records": 15,
+            "events": 279
+          }
+        }
+      },
+      "after": {
+        "stats": {
+          "total": 0,
+          "done": 0,
+          "failed": 0,
+          "aborted": 0,
+          "totalTicks": 0,
+          "totalMs": 0,
+          "avgMs": null,
+          "maxMs": null,
+          "minMs": null
+        },
+        "recentRecords": 0,
+        "runsCount": 0
+      }
+    }
+  }
+}
+RAW_JSON_END
