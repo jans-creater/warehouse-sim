@@ -1,0 +1,396 @@
+{
+  "config": {
+    "kStepMs": 1000,
+    "kDwellTicks": 2,
+    "kPlanner": "bfs",
+    "kCellSize": 0.6,
+    "kCruiseSpeed": 0.6
+  },
+  "runs": [
+    {
+      "run": 1,
+      "added": 10,
+      "addedIds": [
+        "T-001",
+        "T-002",
+        "T-003",
+        "T-004",
+        "T-006",
+        "T-007",
+        "T-008",
+        "T-009",
+        "T-010",
+        "T-011"
+      ],
+      "duplicates": [
+        "T-005",
+        "T-012"
+      ],
+      "queueSize": 10,
+      "started": true,
+      "ticks": 167,
+      "finalTick": 167,
+      "state": "IDLE",
+      "stopReason": "ROUNDS_DONE",
+      "completedCount": 10,
+      "failedCount": 0,
+      "abortedCount": 0,
+      "stats": {
+        "total": 10,
+        "done": 10,
+        "failed": 0,
+        "aborted": 0,
+        "totalTicks": 157,
+        "totalMs": 157000,
+        "avgMs": 15700,
+        "maxMs": 24000,
+        "minMs": 10000
+      },
+      "transitions": "PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE",
+      "eventCounts": {
+        "RESET": 1,
+        "TASK_ENQUEUED": 10,
+        "TASK_REJECTED": 2,
+        "RUN_STARTED": 1,
+        "AUTO_ROUND_START": 1,
+        "DISPATCHED": 10,
+        "PLAN_OK": 10,
+        "MOVED": 117,
+        "DWELL": 10,
+        "TASK_DONE": 10,
+        "AUTO_ROUND_END": 1,
+        "AUTO_STOPPED": 1,
+        "RUN_STOPPED": 1
+      },
+      "records": [
+        {
+          "taskId": "T-001",
+          "status": "DONE",
+          "ticks": 15,
+          "pathPoints": 12,
+          "reason": null
+        },
+        {
+          "taskId": "T-003",
+          "status": "DONE",
+          "ticks": 24,
+          "pathPoints": 21,
+          "reason": null
+        },
+        {
+          "taskId": "T-010",
+          "status": "DONE",
+          "ticks": 13,
+          "pathPoints": 10,
+          "reason": null
+        },
+        {
+          "taskId": "T-002",
+          "status": "DONE",
+          "ticks": 15,
+          "pathPoints": 12,
+          "reason": null
+        },
+        {
+          "taskId": "T-006",
+          "status": "DONE",
+          "ticks": 10,
+          "pathPoints": 7,
+          "reason": null
+        },
+        {
+          "taskId": "T-008",
+          "status": "DONE",
+          "ticks": 12,
+          "pathPoints": 9,
+          "reason": null
+        },
+        {
+          "taskId": "T-011",
+          "status": "DONE",
+          "ticks": 10,
+          "pathPoints": 7,
+          "reason": null
+        },
+        {
+          "taskId": "T-004",
+          "status": "DONE",
+          "ticks": 24,
+          "pathPoints": 21,
+          "reason": null
+        },
+        {
+          "taskId": "T-007",
+          "status": "DONE",
+          "ticks": 16,
+          "pathPoints": 13,
+          "reason": null
+        },
+        {
+          "taskId": "T-009",
+          "status": "DONE",
+          "ticks": 18,
+          "pathPoints": 15,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "added": 10,
+      "addedIds": [
+        "T-001",
+        "T-002",
+        "T-003",
+        "T-004",
+        "T-006",
+        "T-007",
+        "T-008",
+        "T-009",
+        "T-010",
+        "T-011"
+      ],
+      "duplicates": [
+        "T-005",
+        "T-012"
+      ],
+      "queueSize": 10,
+      "started": true,
+      "ticks": 167,
+      "finalTick": 167,
+      "state": "IDLE",
+      "stopReason": "ROUNDS_DONE",
+      "completedCount": 10,
+      "failedCount": 0,
+      "abortedCount": 0,
+      "stats": {
+        "total": 10,
+        "done": 10,
+        "failed": 0,
+        "aborted": 0,
+        "totalTicks": 157,
+        "totalMs": 157000,
+        "avgMs": 15700,
+        "maxMs": 24000,
+        "minMs": 10000
+      },
+      "transitions": "PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE",
+      "eventCounts": {
+        "RESET": 1,
+        "TASK_ENQUEUED": 10,
+        "TASK_REJECTED": 2,
+        "RUN_STARTED": 1,
+        "AUTO_ROUND_START": 1,
+        "DISPATCHED": 10,
+        "PLAN_OK": 10,
+        "MOVED": 117,
+        "DWELL": 10,
+        "TASK_DONE": 10,
+        "AUTO_ROUND_END": 1,
+        "AUTO_STOPPED": 1,
+        "RUN_STOPPED": 1
+      },
+      "records": [
+        {
+          "taskId": "T-001",
+          "status": "DONE",
+          "ticks": 15,
+          "pathPoints": 12,
+          "reason": null
+        },
+        {
+          "taskId": "T-003",
+          "status": "DONE",
+          "ticks": 24,
+          "pathPoints": 21,
+          "reason": null
+        },
+        {
+          "taskId": "T-010",
+          "status": "DONE",
+          "ticks": 13,
+          "pathPoints": 10,
+          "reason": null
+        },
+        {
+          "taskId": "T-002",
+          "status": "DONE",
+          "ticks": 15,
+          "pathPoints": 12,
+          "reason": null
+        },
+        {
+          "taskId": "T-006",
+          "status": "DONE",
+          "ticks": 10,
+          "pathPoints": 7,
+          "reason": null
+        },
+        {
+          "taskId": "T-008",
+          "status": "DONE",
+          "ticks": 12,
+          "pathPoints": 9,
+          "reason": null
+        },
+        {
+          "taskId": "T-011",
+          "status": "DONE",
+          "ticks": 10,
+          "pathPoints": 7,
+          "reason": null
+        },
+        {
+          "taskId": "T-004",
+          "status": "DONE",
+          "ticks": 24,
+          "pathPoints": 21,
+          "reason": null
+        },
+        {
+          "taskId": "T-007",
+          "status": "DONE",
+          "ticks": 16,
+          "pathPoints": 13,
+          "reason": null
+        },
+        {
+          "taskId": "T-009",
+          "status": "DONE",
+          "ticks": 18,
+          "pathPoints": 15,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "added": 10,
+      "addedIds": [
+        "T-001",
+        "T-002",
+        "T-003",
+        "T-004",
+        "T-006",
+        "T-007",
+        "T-008",
+        "T-009",
+        "T-010",
+        "T-011"
+      ],
+      "duplicates": [
+        "T-005",
+        "T-012"
+      ],
+      "queueSize": 10,
+      "started": true,
+      "ticks": 167,
+      "finalTick": 167,
+      "state": "IDLE",
+      "stopReason": "ROUNDS_DONE",
+      "completedCount": 10,
+      "failedCount": 0,
+      "abortedCount": 0,
+      "stats": {
+        "total": 10,
+        "done": 10,
+        "failed": 0,
+        "aborted": 0,
+        "totalTicks": 157,
+        "totalMs": 157000,
+        "avgMs": 15700,
+        "maxMs": 24000,
+        "minMs": 10000
+      },
+      "transitions": "PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE -> PLANNING -> EXECUTING -> DONE -> IDLE",
+      "eventCounts": {
+        "RESET": 1,
+        "TASK_ENQUEUED": 10,
+        "TASK_REJECTED": 2,
+        "RUN_STARTED": 1,
+        "AUTO_ROUND_START": 1,
+        "DISPATCHED": 10,
+        "PLAN_OK": 10,
+        "MOVED": 117,
+        "DWELL": 10,
+        "TASK_DONE": 10,
+        "AUTO_ROUND_END": 1,
+        "AUTO_STOPPED": 1,
+        "RUN_STOPPED": 1
+      },
+      "records": [
+        {
+          "taskId": "T-001",
+          "status": "DONE",
+          "ticks": 15,
+          "pathPoints": 12,
+          "reason": null
+        },
+        {
+          "taskId": "T-003",
+          "status": "DONE",
+          "ticks": 24,
+          "pathPoints": 21,
+          "reason": null
+        },
+        {
+          "taskId": "T-010",
+          "status": "DONE",
+          "ticks": 13,
+          "pathPoints": 10,
+          "reason": null
+        },
+        {
+          "taskId": "T-002",
+          "status": "DONE",
+          "ticks": 15,
+          "pathPoints": 12,
+          "reason": null
+        },
+        {
+          "taskId": "T-006",
+          "status": "DONE",
+          "ticks": 10,
+          "pathPoints": 7,
+          "reason": null
+        },
+        {
+          "taskId": "T-008",
+          "status": "DONE",
+          "ticks": 12,
+          "pathPoints": 9,
+          "reason": null
+        },
+        {
+          "taskId": "T-011",
+          "status": "DONE",
+          "ticks": 10,
+          "pathPoints": 7,
+          "reason": null
+        },
+        {
+          "taskId": "T-004",
+          "status": "DONE",
+          "ticks": 24,
+          "pathPoints": 21,
+          "reason": null
+        },
+        {
+          "taskId": "T-007",
+          "status": "DONE",
+          "ticks": 16,
+          "pathPoints": 13,
+          "reason": null
+        },
+        {
+          "taskId": "T-009",
+          "status": "DONE",
+          "ticks": 18,
+          "pathPoints": 15,
+          "reason": null
+        }
+      ]
+    }
+  ],
+  "allThreeEqual": true
+}

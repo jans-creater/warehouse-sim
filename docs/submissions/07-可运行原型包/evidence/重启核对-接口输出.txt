@@ -1,0 +1,124 @@
+== 2026-12-23 18:52:45 重启后（同一 data/runtime/warehouse.db） ==
+--- GET /health ---
+{"ok":true,"name":"warehouse-sim","version":"0.1.0","db":"ok"}
+--- GET /api/state（运行态） ---
+{
+  "state": "IDLE",
+  "stateLabel": "待命",
+  "currentTaskId": null,
+  "completedCount": 0,
+  "queueSize": 0,
+  "stats": {
+    "total": 0,
+    "done": 0,
+    "failed": 0,
+    "aborted": 0,
+    "totalTicks": 0,
+    "totalMs": 0,
+    "avgMs": null,
+    "maxMs": null,
+    "minMs": null
+  }
+}
+--- GET /api/history（历史台账） ---
+{
+  "stats": {
+    "total": 10,
+    "done": 10,
+    "failed": 0,
+    "aborted": 0,
+    "totalTicks": 157,
+    "totalMs": 157000,
+    "avgMs": 15700,
+    "maxMs": 24000,
+    "minMs": 10000
+  },
+  "recordsCount": 10,
+  "records": [
+    {
+      "taskId": "T-009",
+      "status": "DONE",
+      "ticks": 18,
+      "pathPoints": 15,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-007",
+      "status": "DONE",
+      "ticks": 16,
+      "pathPoints": 13,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-004",
+      "status": "DONE",
+      "ticks": 24,
+      "pathPoints": 21,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-011",
+      "status": "DONE",
+      "ticks": 10,
+      "pathPoints": 7,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-008",
+      "status": "DONE",
+      "ticks": 12,
+      "pathPoints": 9,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-006",
+      "status": "DONE",
+      "ticks": 10,
+      "pathPoints": 7,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-002",
+      "status": "DONE",
+      "ticks": 15,
+      "pathPoints": 12,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-010",
+      "status": "DONE",
+      "ticks": 13,
+      "pathPoints": 10,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-003",
+      "status": "DONE",
+      "ticks": 24,
+      "pathPoints": 21,
+      "algorithm": "bfs"
+    },
+    {
+      "taskId": "T-001",
+      "status": "DONE",
+      "ticks": 15,
+      "pathPoints": 12,
+      "algorithm": "bfs"
+    }
+  ],
+  "runs": [
+    {
+      "id": 1,
+      "mode": "manual",
+      "algorithm": "bfs",
+      "roundsPlanned": 1,
+      "roundsDone": 1,
+      "startedAt": "2026-12-23T10:47:43.173Z",
+      "endedAt": "2026-12-23T10:50:30.948Z",
+      "stopReason": "QUEUE_EMPTY",
+      "completedCount": 10,
+      "failedCount": 0,
+      "abortedCount": 0
+    }
+  ]
+}

@@ -8,12 +8,13 @@
 
 - 技术栈：Node.js 22（ESM）+ Express 5 + 原生 HTML/CSS/JS + `node:sqlite`（Node 内置）+ `node:test` + GitHub Actions
 - 零构建工具、零前端框架；`npm install` 只装一个包（Express），数据库不新增任何 npm 依赖
-- 当前状态：**V0.1 工程基线（2026-12-20）**——核心模块、服务端 17 条路由、看板与历史台账、基准/对比脚本与 97 例单测均已完成；提交05 文档包与提交06 核心模块开发包已成稿，标签 `v0.1.0` 已于 12/21 推送（指向 `4fa6ab1`）
+- 当前状态：**可运行原型 V0.1（2026-12-23，提交07 打包）**——核心模块、服务端 17 条路由、看板与历史台账、基准/对比脚本与 97 例单测均已完成；真实服务跑完同一批 10 条任务（167 tick / 157.0 s）连续 3 次结果一致，基础功能自测 22 条通过（失败 0）；提交05/06/07 文档包已成稿，标签 `v0.1.0` 已于 12/21 推送（指向 `4fa6ab1`，提交07 未改代码）
 
 ## 目录
 
 - [功能范围与完成状态](#功能范围与完成状态)
 - [快速开始](#快速开始)
+- [复现步骤（验收演示）](#复现步骤验收演示)
 - [技术栈与选型理由](#技术栈与选型理由)
 - [配置常量（十二个）](#配置常量十二个)
 - [数据库说明（SQLite 台账）](#数据库说明sqlite-台账)
@@ -76,6 +77,36 @@ npm run compare    # 双算法对比：默认地图 × 50 任务 × BFS/A* 各 3
   `curl http://localhost:3000/health` → `{"ok":true,"name":"warehouse-sim","version":"0.1.0","db":"ok"}`。
 - `Ctrl+C` 会优雅关闭（清定时器、中止运行中的批次并收尾 `runs` 行、关库）；`data/runtime/` 已被 `.gitignore` 忽略，库文件不入仓库。
 - 完整首次运行记录（命令、输出、commit）见 [`docs/submissions/05-工程基线包/05-工程基线包.md`](docs/submissions/05-工程基线包/05-工程基线包.md)。
+
+## 复现步骤（验收演示）
+
+> 提交07 实测环境：Windows 11 x64、Node `v22.23.4`、npm `10.9.9`、Edge `159.0.4402.72`；代码基线 `v0.1.0`（`4fa6ab1`）；完整说明见 [`docs/submissions/07-可运行原型包/07-可运行原型包.md`](docs/submissions/07-可运行原型包/07-可运行原型包.md) §7。
+
+### 从零启动（约 1 分钟）
+
+1. 安装 Node.js ≥ 22.5；`git clone https://github.com/jans-creater/warehouse-sim.git && cd warehouse-sim`（或 `git checkout v0.1.0`）。
+2. `npm install` → 约 10 s，仅安装 `express@5.3.0`。
+3. `npm test` → 预期 `tests 97 / pass 97 / fail 0`（约 5~10 s，随机器波动）。
+4. `npm start` → 终端出现 `ExperimentalWarning`（属正常提示）+ `[warehouse-sim v0.1.0] 已启动: http://localhost:3000/`；浏览器打开 <http://localhost:3000/>；`curl http://localhost:3000/health` 返回 `{"ok":true,"name":"warehouse-sim","version":"0.1.0","db":"ok"}`。
+5. 需要清空历史时：点看板「清空历史」→ 原生 `confirm` → 确定；或 `curl -X POST http://localhost:3000/api/history/clear -H "Content-Type: application/json" -d '{"confirm":true}'`。
+
+### 看板演示（验收路径）
+
+| # | 操作 | 预期（2026-12-23 实测） |
+|---:|---|---|
+| 1 | 点「↧ 载入示例」 | 新增 10 条、重复 2 条；队列 `10/50`，顺序 T-001、T-003、T-010（高）→ T-002、T-006、T-008、T-011（中）→ T-004、T-007、T-009（低）；状态「待命」 |
+| 2 | 点「▶ 开始」 | 顶部两行变为「当前任务：T-001 ｜ 状态：执行中」「进度：x/12 个路径点 ｜ 累计完成：0」；地图小车沿蓝色虚线路径移动 |
+| 3 | 等待约 2 分 47 秒（167 s） | 自动停：状态「待命」、累计完成 10；总任务 10 / 总耗时 157.0 s / 平均 15.7 s / 最长 24.0 s / 最短 10.0 s / 上次停止「队列空」；历史台账 10 条 DONE、最近批次 `#1 bfs 1/1 队列空 10` |
+| 4 | 刷新页面；`Ctrl+C` 后重新 `npm start` | 重启后运行态归零（待命、队列空、会话统计 0）；历史台账累计仍为 10 条、总耗时 157.0 s（`GET /api/history` 同样返回 10 条 DONE） |
+| 5 | 「↺ 重置」→ 轮数填 `1` → 点「执行」 | 自动跑 1 轮后自动停（`ROUNDS_DONE`，10 条完成，约 2 分 47 秒）；填 `3` 可跑 3 轮（30 条记录）；运行中点「停止」可中止 |
+| 6 | 载入示例 → 「▶ 开始」→ 执行中点「⚠ 中断」 | 回「待命」；`/api/state` 的 `lastError` 为 `{taskId, code:"INTERRUPTED", reason:"MANUAL"}`；历史新增 1 条「中断」记录；任务不自动重试 |
+| 7 | 动态障碍（接口演示，运行中执行）<br>`curl -X POST http://localhost:3000/api/obstacles -H "Content-Type: application/json" -d '{"op":"add","cell":{"r":0,"c":3}}'` | 下一格被占 → 状态进入 `AVOIDING`（避让）→ 下一 tick `REPLANNED` 重规划绕行 → 回 `EXECUTING` 完成（`/api/history/events` 可查 `YIELD_START/REPLANNED/YIELD_END`）；自测中 `(0,2)` 加 `(0,3)` 后绕行 20 点/19 步，T-001 共 27 tick 完成（移除障碍把 `add` 改 `remove`） |
+| 8 | 点导航栏「算法」按钮（BFS ⇄ A*）或 `POST /api/config {"algorithm":"astar"}` | 规划事件标注 `astar`；T-001 仍 12 点/11 步；`npm run compare` 复现路径总长均 417、`explored` BFS 39.66 vs A* 10.26（少 74.1%） |
+| 9 | 「清空历史」→ confirm 确定 | 历史台账归零；点取消不发请求；缺 `confirm:true` 返回 `400 CONFIRM_REQUIRED` |
+| 10 | 终端 `npm run sim` / `npm run compare` | 输出基准 5 轮表与双算法对比表（原始记录在 `docs/benchmark/`） |
+
+> 命令说明：Git Bash 可直接执行；PowerShell 5.x 中 `curl` 是 `Invoke-WebRequest` 别名，请改用 `curl.exe`（JSON 用单引号包裹）。动态障碍要求目标格可走、非站台、非小车所在格，否则返回 `400 INVALID_CELL`。
+> 自测表（22 条）与 3 张运行截图：[`docs/submissions/07-可运行原型包/自测表.md`](docs/submissions/07-可运行原型包/自测表.md)、[`docs/submissions/07-可运行原型包/evidence/`](docs/submissions/07-可运行原型包/evidence/)。
 
 ## 技术栈与选型理由
 
@@ -241,6 +272,7 @@ warehouse-sim/
 | [`docs/submissions/README.md`](docs/submissions/README.md) | 12 次提交台账：材料清单、状态、仓库位置 |
 | [`docs/submissions/05-工程基线包/`](docs/submissions/05-工程基线包/) | 提交05 成稿：环境记录、依赖与许可、骨架说明、首次运行记录、个人贡献记录 |
 | [`docs/submissions/06-核心模块开发包/`](docs/submissions/06-核心模块开发包/) | 提交06 成稿：模块源码与提交记录、功能—模块—接口对应表、单元测试记录、典型调试记录、接口变更说明、AI 使用及验证记录 |
+| [`docs/submissions/07-可运行原型包/`](docs/submissions/07-可运行原型包/) | 提交07 成稿：可运行原型 V0.1 说明、基础功能自测表（22 条）、3 张运行截图、测试日志、已知问题、功能完成度统计、更新后的 README 与复现步骤 |
 
 ## AI 使用声明
 

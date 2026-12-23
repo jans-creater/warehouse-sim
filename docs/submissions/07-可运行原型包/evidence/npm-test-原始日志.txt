@@ -1,0 +1,604 @@
+
+> warehouse-sim@0.1.0 test
+> node --test
+
+TAP version 13
+# (node:74176) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GET /health：{ok:true, name, version, db:"ok"}
+ok 1 - GET /health：{ok:true, name, version, db:"ok"}
+  ---
+  duration_ms: 81.7106
+  type: 'test'
+  ...
+# Subtest: GET /api/state 初始字段齐全；GET /api/config；静态首页可访问；未知 /api 404
+ok 2 - GET /api/state 初始字段齐全；GET /api/config；静态首页可访问；未知 /api 404
+  ---
+  duration_ms: 29.7604
+  type: 'test'
+  ...
+# Subtest: POST /api/tasks：load-sample 受理 10 重复 2；单条录入；非法请求体 400 INVALID_BODY
+ok 3 - POST /api/tasks：load-sample 受理 10 重复 2；单条录入；非法请求体 400 INVALID_BODY
+  ---
+  duration_ms: 270.4438
+  type: 'test'
+  ...
+# Subtest: 业务拒绝 4xx：空队列 run/auto 409、未运行 stop/interrupt 409、轮数/算法/障碍非法 400
+ok 4 - 业务拒绝 4xx：空队列 run/auto 409、未运行 stop/interrupt 409、轮数/算法/障碍非法 400
+  ---
+  duration_ms: 41.2608
+  type: 'test'
+  ...
+# Subtest: 手动运行 1 条任务：/api/run → /api/step 推进 → 自动停表；/api/history 统计与记录各 1
+ok 5 - 手动运行 1 条任务：/api/run → /api/step 推进 → 自动停表；/api/history 统计与记录各 1
+  ---
+  duration_ms: 66.236
+  type: 'test'
+  ...
+# Subtest: POST /api/reset 只清内存态，history 不变
+ok 6 - POST /api/reset 只清内存态，history 不变
+  ---
+  duration_ms: 38.1809
+  type: 'test'
+  ...
+# Subtest: POST /api/history/clear：缺 confirm 400 CONFIRM_REQUIRED；confirm:true 后清空为 0
+ok 7 - POST /api/history/clear：缺 confirm 400 CONFIRM_REQUIRED；confirm:true 后清空为 0
+  ---
+  duration_ms: 42.5958
+  type: 'test'
+  ...
+# Subtest: 同一库文件关服务再起服务：历史仍在，会话统计与队列归零
+ok 8 - 同一库文件关服务再起服务：历史仍在，会话统计与队列归零
+  ---
+  duration_ms: 129.2622
+  type: 'test'
+  ...
+# Subtest: 自动调度 1 轮：/api/auto → ROUNDS_DONE，runs.mode=auto；中途 /api/stop 与 /api/interrupt
+ok 9 - 自动调度 1 轮：/api/auto → ROUNDS_DONE，runs.mode=auto；中途 /api/stop 与 /api/interrupt
+  ---
+  duration_ms: 51.3907
+  type: 'test'
+  ...
+# (node:66148) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: DB-01 openDb(':memory:') 建出 4 张表、4 个索引，user_version=1
+ok 10 - DB-01 openDb(':memory:') 建出 4 张表、4 个索引，user_version=1
+  ---
+  duration_ms: 12.7492
+  type: 'test'
+  ...
+# Subtest: DB-01 schema.sql 重复执行两次不报错、不重复建表
+ok 11 - DB-01 schema.sql 重复执行两次不报错、不重复建表
+  ---
+  duration_ms: 1.9667
+  type: 'test'
+  ...
+# Subtest: DB-01 PRAGMA table_info(task_records) 与数据库设计文档字段一一对应
+ok 12 - DB-01 PRAGMA table_info(task_records) 与数据库设计文档字段一一对应
+  ---
+  duration_ms: 10.3782
+  type: 'test'
+  ...
+# Subtest: DB-01 schema 的外键与 CHECK 约束确实生效
+ok 13 - DB-01 schema 的外键与 CHECK 约束确实生效
+  ---
+  duration_ms: 1.4828
+  type: 'test'
+  ...
+# Subtest: DB-02 首次启动自动建父目录与库文件，PRAGMA 生效
+ok 14 - DB-02 首次启动自动建父目录与库文件，PRAGMA 生效
+  ---
+  duration_ms: 69.7362
+  type: 'test'
+  ...
+# Subtest: DB-02 关闭重开同一库文件不丢数据，也不重复建表
+ok 15 - DB-02 关闭重开同一库文件不丢数据，也不重复建表
+  ---
+  duration_ms: 49.6514
+  type: 'test'
+  ...
+# Subtest: DB-02 空 dbPath 抛出 TypeError；closeDb 传空安静返回
+ok 16 - DB-02 空 dbPath 抛出 TypeError；closeDb 传空安静返回
+  ---
+  duration_ms: 0.7955
+  type: 'test'
+  ...
+# (node:15396) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 内存库：4 张表 + 4 个索引建齐，user_version = 1
+ok 17 - 内存库：4 张表 + 4 个索引建齐，user_version = 1
+  ---
+  duration_ms: 6.2931
+  type: 'test'
+  ...
+# Subtest: insertRun / finishRun：写入与收尾字段一致
+ok 18 - insertRun / finishRun：写入与收尾字段一致
+  ---
+  duration_ms: 4.4871
+  type: 'test'
+  ...
+# Subtest: insertTask / updateTaskStatus：QUEUED → RUNNING → DONE，终态补 finished_at
+ok 19 - insertTask / updateTaskStatus：QUEUED → RUNNING → DONE，终态补 finished_at
+  ---
+  duration_ms: 2.5272
+  type: 'test'
+  ...
+# Subtest: 4 类写入查回字段一致：runs / tasks / task_records / events
+ok 20 - 4 类写入查回字段一致：runs / tasks / task_records / events
+  ---
+  duration_ms: 2.3847
+  type: 'test'
+  ...
+# Subtest: 空表统计：全 0 且均值为 null，不出现 NaN
+ok 21 - 空表统计：全 0 且均值为 null，不出现 NaN
+  ---
+  duration_ms: 1.8159
+  type: 'test'
+  ...
+# Subtest: getStats：3 条手算核对（与 Stats.summary 同一口径）
+ok 22 - getStats：3 条手算核对（与 Stats.summary 同一口径）
+  ---
+  duration_ms: 1.5726
+  type: 'test'
+  ...
+# Subtest: listRecords：limit / offset / status / taskId 过滤与越界
+ok 23 - listRecords：limit / offset / status / taskId 过滤与越界
+  ---
+  duration_ms: 2.8146
+  type: 'test'
+  ...
+# Subtest: listEvents：取最近 N 条后按 seq 升序；runId 过滤
+ok 24 - listEvents：取最近 N 条后按 seq 升序；runId 过滤
+  ---
+  duration_ms: 1.9661
+  type: 'test'
+  ...
+# Subtest: listRuns：按 id DESC 取最近 limit 个批次
+ok 25 - listRuns：按 id DESC 取最近 limit 个批次
+  ---
+  duration_ms: 2.4395
+  type: 'test'
+  ...
+# Subtest: clearHistory：4 表清零、自增序列归零、返回删除前计数
+ok 26 - clearHistory：4 表清零、自增序列归零、返回删除前计数
+  ---
+  duration_ms: 2.7854
+  type: 'test'
+  ...
+# Subtest: SQL 注入字符串只当文本：taskId="x'; DROP TABLE task_records;--" 后表还在
+ok 27 - SQL 注入字符串只当文本：taskId="x'; DROP TABLE task_records;--" 后表还在
+  ---
+  duration_ms: 1.6156
+  type: 'test'
+  ...
+# Subtest: 关闭重开同一临时文件库：数据仍在
+ok 28 - 关闭重开同一临时文件库：数据仍在
+  ---
+  duration_ms: 55.6557
+  type: 'test'
+  ...
+# Subtest: 加载默认图：12×10、可走 72 格，S/G 位置与字符画一致
+ok 29 - 加载默认图：12×10、可走 72 格，S/G 位置与字符画一致
+  ---
+  duration_ms: 12.5998
+  type: 'test'
+  ...
+# Subtest: 越界与非法坐标不可走：负坐标、超出 cols/rows、非整数、非对象
+ok 30 - 越界与非法坐标不可走：负坐标、超出 cols/rows、非整数、非对象
+  ---
+  duration_ms: 0.7009
+  type: 'test'
+  ...
+# Subtest: "\#" 不可走；"." / "S" / "G" 可走
+ok 31 - "\#" 不可走；"." / "S" / "G" 可走
+  ---
+  duration_ms: 0.5356
+  type: 'test'
+  ...
+# Subtest: 四邻域：不含对角线，顺序固定为上→右→下→左，且只含可走格
+ok 32 - 四邻域：不含对角线，顺序固定为上→右→下→左，且只含可走格
+  ---
+  duration_ms: 0.8674
+  type: 'test'
+  ...
+# Subtest: isStation：S/G 为站台，./\# 不是
+ok 33 - isStation：S/G 为站台，./\# 不是
+  ---
+  duration_ms: 0.6062
+  type: 'test'
+  ...
+# Subtest: loadMap 校验非法地图抛 TypeError：行列数不符、非法字符、非对象
+ok 34 - loadMap 校验非法地图抛 TypeError：行列数不符、非法字符、非对象
+  ---
+  duration_ms: 0.6942
+  type: 'test'
+  ...
+# Subtest: loadMap 返回不可变对象：改不动 rows/cells，get() 越界返回 undefined
+ok 35 - loadMap 返回不可变对象：改不动 rows/cells，get() 越界返回 undefined
+  ---
+  duration_ms: 0.7746
+  type: 'test'
+  ...
+# (node:65944) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 跑完 1 个任务：runs 1 行、records 1 行 DONE、tasks 终态 DONE、events ≥1 条
+ok 36 - 跑完 1 个任务：runs 1 行、records 1 行 DONE、tasks 终态 DONE、events ≥1 条
+  ---
+  duration_ms: 12.6065
+  type: 'test'
+  ...
+# Subtest: 自动 3 轮（10 条任务）：runs 1 行 ROUNDS_DONE、records 30 行、tasks 30 行
+ok 37 - 自动 3 轮（10 条任务）：runs 1 行 ROUNDS_DONE、records 30 行、tasks 30 行
+  ---
+  duration_ms: 28.4393
+  type: 'test'
+  ...
+# Subtest: 中断：records 1 行 ABORTED、runs stop_reason=ABORTED、tasks 行 ABORTED
+ok 38 - 中断：records 1 行 ABORTED、runs stop_reason=ABORTED、tasks 行 ABORTED
+  ---
+  duration_ms: 2.6296
+  type: 'test'
+  ...
+# Subtest: 规划失败：records 1 行 FAILED 且 reason 非空、runs failed_count=1
+ok 39 - 规划失败：records 1 行 FAILED 且 reason 非空、runs failed_count=1
+  ---
+  duration_ms: 1.9229
+  type: 'test'
+  ...
+# Subtest: reset() 后库不清零；再次运行追加新批次与新记录
+ok 40 - reset() 后库不清零；再次运行追加新批次与新记录
+  ---
+  duration_ms: 3.7415
+  type: 'test'
+  ...
+# Subtest: 写库失败兜底：库关闭后继续 tick 不抛异常、health().ok=false、仿真仍跑完
+ok 41 - 写库失败兜底：库关闭后继续 tick 不抛异常、health().ok=false、仿真仍跑完
+  ---
+  duration_ms: 2.7535
+  type: 'test'
+  ...
+# Subtest: DB-05 假 store：调用次数与顺序（openRun → saveTask → saveEvent → saveRecord → closeRun），RESET 不清库
+ok 42 - DB-05 假 store：调用次数与顺序（openRun → saveTask → saveEvent → saveRecord → closeRun），RESET 不清库
+  ---
+  duration_ms: 1.3003
+  type: 'test'
+  ...
+# Subtest: DB-05 假 store：自动 3 轮每轮重装都调 saveTask（round 递增），只 openRun/closeRun 一次
+ok 43 - DB-05 假 store：自动 3 轮每轮重装都调 saveTask（round 递增），只 openRun/closeRun 一次
+  ---
+  duration_ms: 1.1458
+  type: 'test'
+  ...
+# Subtest: A* 与 BFS 步数一致（默认图多组起终点 + 动态障碍）
+ok 44 - A* 与 BFS 步数一致（默认图多组起终点 + 动态障碍）
+  ---
+  duration_ms: 8.7518
+  type: 'test'
+  ...
+# Subtest: 无解同样返回 NO_PATH 且不抛异常（堵死图 + 默认图封死出口）
+ok 45 - 无解同样返回 NO_PATH 且不抛异常（堵死图 + 默认图封死出口）
+  ---
+  duration_ms: 0.4755
+  type: 'test'
+  ...
+# Subtest: explored 有返回且 A* 在默认图上通常少于 BFS；边界与失败码与 BFS 一致；结果确定可复现
+ok 46 - explored 有返回且 A* 在默认图上通常少于 BFS；边界与失败码与 BFS 一致；结果确定可复现
+  ---
+  duration_ms: 1.7187
+  type: 'test'
+  ...
+# Subtest: T-001 沿首行直走：(0,0)→(0,11) 为 11 步 12 个路径点（与 V1 口径一致）
+ok 47 - T-001 沿首行直走：(0,0)→(0,11) 为 11 步 12 个路径点（与 V1 口径一致）
+  ---
+  duration_ms: 6.2155
+  type: 'test'
+  ...
+# Subtest: 相邻一步：(0,0)→(0,1) 只走 1 步
+ok 48 - 相邻一步：(0,0)→(0,1) 只走 1 步
+  ---
+  duration_ms: 0.7777
+  type: 'test'
+  ...
+# Subtest: 步数 = 手算最短路：对角 (0,0)→(9,11) 为 20 步（曼哈顿下界可达）
+ok 49 - 步数 = 手算最短路：对角 (0,0)→(9,11) 为 20 步（曼哈顿下界可达）
+  ---
+  duration_ms: 0.8777
+  type: 'test'
+  ...
+# Subtest: 绕障正确：(1,3)→(2,0) 曼哈顿 4 被货架挡住，实际 6 步且不穿 \#
+ok 50 - 绕障正确：(1,3)→(2,0) 曼哈顿 4 被货架挡住，实际 6 步且不穿 \#
+  ---
+  duration_ms: 0.7729
+  type: 'test'
+  ...
+# Subtest: 起终点相同：返回单点路径、steps=0，不算失败
+ok 51 - 起终点相同：返回单点路径、steps=0，不算失败
+  ---
+  duration_ms: 0.8067
+  type: 'test'
+  ...
+# Subtest: 起点是障碍（静态 \# 或动态障碍）→ BLOCKED_START
+ok 52 - 起点是障碍（静态 \# 或动态障碍）→ BLOCKED_START
+  ---
+  duration_ms: 0.5606
+  type: 'test'
+  ...
+# Subtest: 终点是障碍（静态 \# 或动态障碍）→ BLOCKED_GOAL
+ok 53 - 终点是障碍（静态 \# 或动态障碍）→ BLOCKED_GOAL
+  ---
+  duration_ms: 0.6649
+  type: 'test'
+  ...
+# Subtest: 越界 → OUT_OF_BOUNDS：起点/终点越界或非整数坐标
+ok 54 - 越界 → OUT_OF_BOUNDS：起点/终点越界或非整数坐标
+  ---
+  duration_ms: 0.6414
+  type: 'test'
+  ...
+# Subtest: 不连通 → NO_PATH，只返回结果不抛异常（自建堵死图 + 动态障碍封路）
+ok 55 - 不连通 → NO_PATH，只返回结果不抛异常（自建堵死图 + 动态障碍封路）
+  ---
+  duration_ms: 1.3054
+  type: 'test'
+  ...
+# Subtest: 动态障碍：路线绕开障碍格 (0,5)，仍到达终点且不穿障碍
+ok 56 - 动态障碍：路线绕开障碍格 (0,5)，仍到达终点且不穿障碍
+  ---
+  duration_ms: 1.394
+  type: 'test'
+  ...
+# Subtest: 确定性：同图同起终点两次调用路径完全一致；不修改地图与障碍集合
+ok 57 - 确定性：同图同起终点两次调用路径完全一致；不修改地图与障碍集合
+  ---
+  duration_ms: 2.0898
+  type: 'test'
+  ...
+# Subtest: 算法参数：缺省 bfs；传未支持的算法如实返回 UNSUPPORTED_ALGORITHM（A* 见 router-astar.test.js）
+ok 58 - 算法参数：缺省 bfs；传未支持的算法如实返回 UNSUPPORTED_ALGORITHM（A* 见 router-astar.test.js）
+  ---
+  duration_ms: 0.7165
+  type: 'test'
+  ...
+# Subtest: 正常跑完：状态序列 IDLE→PLANNING→EXECUTING→DONE→IDLE，进度单调到 total/total
+ok 59 - 正常跑完：状态序列 IDLE→PLANNING→EXECUTING→DONE→IDLE，进度单调到 total/total
+  ---
+  duration_ms: 7.3982
+  type: 'test'
+  ...
+# Subtest: 到站停靠：kDwellTicks=2 时 DWELL 与 TASK_DONE 相隔 2 tick；kDwellTicks=0 时到达即 DONE
+ok 60 - 到站停靠：kDwellTicks=2 时 DWELL 与 TASK_DONE 相隔 2 tick；kDwellTicks=0 时到达即 DONE
+  ---
+  duration_ms: 1.0246
+  type: 'test'
+  ...
+# Subtest: kDwellTicks=3：停靠 3 tick 才 DONE（ticks 含停靠）
+ok 61 - kDwellTicks=3：停靠 3 tick 才 DONE（ticks 含停靠）
+  ---
+  duration_ms: 0.3482
+  type: 'test'
+  ...
+# Subtest: 规划失败：回 IDLE、lastError.code=NO_PATH、记 FAILED 记录、failedCount++
+ok 62 - 规划失败：回 IDLE、lastError.code=NO_PATH、记 FAILED 记录、failedCount++
+  ---
+  duration_ms: 0.4748
+  type: 'test'
+  ...
+# Subtest: 执行中 interrupt：回 IDLE、记原因、写 ABORTED、位置保留；无任务时返回 NOT_RUNNING
+ok 63 - 执行中 interrupt：回 IDLE、记原因、写 ABORTED、位置保留；无任务时返回 NOT_RUNNING
+  ---
+  duration_ms: 0.8198
+  type: 'test'
+  ...
+# Subtest: 避让：下一步被临时占用 → AVOIDING → 障碍空出后重规划回 EXECUTING 并完成
+ok 64 - 避让：下一步被临时占用 → AVOIDING → 障碍空出后重规划回 EXECUTING 并完成
+  ---
+  duration_ms: 0.7981
+  type: 'test'
+  ...
+# Subtest: 避让后重规划绕行：障碍一直在 → 路径变长且不穿障，最终仍完成
+ok 65 - 避让后重规划绕行：障碍一直在 → 路径变长且不穿障，最终仍完成
+  ---
+  duration_ms: 1.6355
+  type: 'test'
+  ...
+# Subtest: 避让后重规划失败（出口全被堵）：记 FAILED、lastError.code=NO_PATH、回 IDLE
+ok 66 - 避让后重规划失败（出口全被堵）：记 FAILED、lastError.code=NO_PATH、回 IDLE
+  ---
+  duration_ms: 0.8496
+  type: 'test'
+  ...
+# Subtest: 队列空时 tick() 不动：状态保持 IDLE、无事件、无记录
+ok 67 - 队列空时 tick() 不动：状态保持 IDLE、无事件、无记录
+  ---
+  duration_ms: 0.5609
+  type: 'test'
+  ...
+# Subtest: 连续两个任务按序完成；同一任务不重复派发
+ok 68 - 连续两个任务按序完成；同一任务不重复派发
+  ---
+  duration_ms: 1.0821
+  type: 'test'
+  ...
+# Subtest: 批量 12 条（含 2 重复）→ 队列 10 条；重复不重复派发；高优先级先出
+ok 69 - 批量 12 条（含 2 重复）→ 队列 10 条；重复不重复派发；高优先级先出
+  ---
+  duration_ms: 9.5901
+  type: 'test'
+  ...
+# Subtest: 重复录入不重复派发；重复但更高优先级则提升原任务
+ok 70 - 重复录入不重复派发；重复但更高优先级则提升原任务
+  ---
+  duration_ms: 0.8598
+  type: 'test'
+  ...
+# Subtest: startAuto({rounds:3}) 跑满自动停 ROUNDS_DONE，每轮重装任务集，统计跨轮累计
+ok 71 - startAuto({rounds:3}) 跑满自动停 ROUNDS_DONE，每轮重装任务集，统计跨轮累计
+  ---
+  duration_ms: 1.0845
+  type: 'test'
+  ...
+# Subtest: 自动调度中途 stop() → ABORTED，当前任务记 ABORTED；未运行再 stop 被拒
+ok 72 - 自动调度中途 stop() → ABORTED，当前任务记 ABORTED；未运行再 stop 被拒
+  ---
+  duration_ms: 1.0842
+  type: 'test'
+  ...
+# Subtest: reset() 清空任务/记录/事件/障碍并计数清零；历史记录不残留
+ok 73 - reset() 清空任务/记录/事件/障碍并计数清零；历史记录不残留
+  ---
+  duration_ms: 1.6114
+  type: 'test'
+  ...
+# Subtest: 动态障碍：执行中加障碍触发 AVOIDING → REPLANNED → EXECUTING，绕行完成且不穿障
+ok 74 - 动态障碍：执行中加障碍触发 AVOIDING → REPLANNED → EXECUTING，绕行完成且不穿障
+  ---
+  duration_ms: 1.6335
+  type: 'test'
+  ...
+# Subtest: 障碍校验：站台/越界/小车所在格/非整数均 INVALID_CELL；可走格可加可删
+ok 75 - 障碍校验：站台/越界/小车所在格/非整数均 INVALID_CELL；可走格可加可删
+  ---
+  duration_ms: 1.4245
+  type: 'test'
+  ...
+# Subtest: 运行前置校验：空队列 start/auto 被拒、重复启动、轮数非法、算法非法、SAMPLE_MISSING
+ok 76 - 运行前置校验：空队列 start/auto 被拒、重复启动、轮数非法、算法非法、SAMPLE_MISSING
+  ---
+  duration_ms: 2.0959
+  type: 'test'
+  ...
+# Subtest: 快照字段齐全（蓝图 §3.5），事件最多保留 kEventsKeep 条，单步中断与自动停表
+ok 77 - 快照字段齐全（蓝图 §3.5），事件最多保留 kEventsKeep 条，单步中断与自动停表
+  ---
+  duration_ms: 0.9917
+  type: 'test'
+  ...
+# Subtest: 空记录：计数与总耗时为 0，均值/极值为 null，不出现 NaN
+ok 78 - 空记录：计数与总耗时为 0，均值/极值为 null，不出现 NaN
+  ---
+  duration_ms: 2.217
+  type: 'test'
+  ...
+# Subtest: 单条记录：各项与手算一致
+ok 79 - 单条记录：各项与手算一致
+  ---
+  duration_ms: 0.2895
+  type: 'test'
+  ...
+# Subtest: 多条记录：3 条手算核对（含 FAILED / ABORTED 计数）
+ok 80 - 多条记录：3 条手算核对（含 FAILED / ABORTED 计数）
+  ---
+  duration_ms: 0.3968
+  type: 'test'
+  ...
+# Subtest: 乱序输入结果一致
+ok 81 - 乱序输入结果一致
+  ---
+  duration_ms: 0.4422
+  type: 'test'
+  ...
+# Subtest: 自定义 stepMs：换算按 ticks × stepMs
+ok 82 - 自定义 stepMs：换算按 ticks × stepMs
+  ---
+  duration_ms: 0.3174
+  type: 'test'
+  ...
+# Subtest: formatSummary：一行文本按 0.1 s 精度输出
+ok 83 - formatSummary：一行文本按 0.1 s 精度输出
+  ---
+  duration_ms: 0.2012
+  type: 'test'
+  ...
+# Subtest: 非法入参抛 TypeError（编程错误，不是业务错误）
+ok 84 - 非法入参抛 TypeError（编程错误，不是业务错误）
+  ---
+  duration_ms: 0.7818
+  type: 'test'
+  ...
+# Subtest: 单条入队：added=true，size=1，dequeue 取回同一条
+ok 85 - 单条入队：added=true，size=1，dequeue 取回同一条
+  ---
+  duration_ms: 2.7982
+  type: 'test'
+  ...
+# Subtest: 批量 10 条入队：逐条命中 added，size 累加到 10
+ok 86 - 批量 10 条入队：逐条命中 added，size 累加到 10
+  ---
+  duration_ms: 0.675
+  type: 'test'
+  ...
+# Subtest: 高优先级先出：high → normal → low，与入队顺序无关
+ok 87 - 高优先级先出：high → normal → low，与入队顺序无关
+  ---
+  duration_ms: 0.2723
+  type: 'test'
+  ...
+# Subtest: 同级先进先出：三条 normal 按入队顺序出队
+ok 88 - 同级先进先出：三条 normal 按入队顺序出队
+  ---
+  duration_ms: 0.189
+  type: 'test'
+  ...
+# Subtest: from→to 重复被忽略：返回 DUPLICATE + duplicateOf，队列条数不变
+ok 89 - from→to 重复被忽略：返回 DUPLICATE + duplicateOf，队列条数不变
+  ---
+  duration_ms: 1.2973
+  type: 'test'
+  ...
+# Subtest: 重复但优先级更高则提升：原任务 priority 改为 high，仍只有 1 条
+ok 90 - 重复但优先级更高则提升：原任务 priority 改为 high，仍只有 1 条
+  ---
+  duration_ms: 0.2445
+  type: 'test'
+  ...
+# Subtest: 队列满返回 QUEUE_FULL：capacity=2，第 3 条被拒且不入队
+ok 91 - 队列满返回 QUEUE_FULL：capacity=2，第 3 条被拒且不入队
+  ---
+  duration_ms: 0.3086
+  type: 'test'
+  ...
+# Subtest: 空队列：dequeue()、peek() 返回 null，size=0、isEmpty=true
+ok 92 - 空队列：dequeue()、peek() 返回 null，size=0、isEmpty=true
+  ---
+  duration_ms: 0.1535
+  type: 'test'
+  ...
+# Subtest: 非法任务返回 INVALID_TASK：缺字段 / 坐标越界 / 负数 / 非法优先级 / 非对象
+ok 93 - 非法任务返回 INVALID_TASK：缺字段 / 坐标越界 / 负数 / 非法优先级 / 非对象
+  ---
+  duration_ms: 0.6587
+  type: 'test'
+  ...
+# Subtest: priority 缺省按 normal 处理
+ok 94 - priority 缺省按 normal 处理
+  ---
+  duration_ms: 0.5631
+  type: 'test'
+  ...
+# Subtest: peek() 不取出；list() 是排序后的副本，外部改动不影响内部
+ok 95 - peek() 不取出；list() 是排序后的副本，外部改动不影响内部
+  ---
+  duration_ms: 0.3857
+  type: 'test'
+  ...
+# Subtest: toSnapshot()/load(tasks)：重装任务集后条数与顺序恢复
+ok 96 - toSnapshot()/load(tasks)：重装任务集后条数与顺序恢复
+  ---
+  duration_ms: 0.4143
+  type: 'test'
+  ...
+# Subtest: 默认容量取 CONFIG.kQueueCapacity（50），可填满到 50 条
+ok 97 - 默认容量取 CONFIG.kQueueCapacity（50），可填满到 50 条
+  ---
+  duration_ms: 0.39
+  type: 'test'
+  ...
+1..97
+# tests 97
+# suites 0
+# pass 97
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9313.3856
