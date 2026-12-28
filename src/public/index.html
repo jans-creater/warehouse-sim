@@ -6,10 +6,13 @@
 header{background:#12243d;color:white}main,header div{width:min(1260px,94%);margin:auto}
 header div,.row,nav,footer{display:flex;align-items:center;gap:12px}header div{height:68px}header b{font-size:20px}header span{color:#b7c7dc}time{font:15px monospace}small,footer{font-size:13px;color:#64758b}
 .push{margin-left:auto}section,nav{background:white;border:1px solid #dfe6ef;border-radius:14px;box-shadow:0 3px 9px #21375506}
-nav{padding:16px 20px;margin:20px 0;flex-wrap:wrap}button,input{border-radius:8px;font:inherit;font-weight:600;border:1px solid #d3deea;color:inherit;background:white;padding:0 16px;height:39px}button{cursor:pointer}button:hover:enabled{filter:brightness(.94)}button:disabled{opacity:.48;cursor:default}input{width:72px;padding:0 10px}
+nav{padding:16px 20px;margin:20px 0;flex-wrap:wrap;gap:12px 18px}button,input{border-radius:8px;font:inherit;font-weight:600;border:1px solid #d3deea;color:inherit;background:white;padding:0 16px;height:39px}button{cursor:pointer}button:hover:enabled{filter:brightness(.94)}button:disabled{opacity:.48;cursor:default}input{width:72px;padding:0 10px}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tools+.tools{padding-left:18px;border-left:1px solid #dee6ef}
 #run{background:#087d70;color:white;border:0;min-width:104px}#auto{color:white;background:#245ed5;border:0}#algo{color:#2058c4;background:#eff5ff;border-color:#cddfff}
+#load-multi.on{background:#245ed5;color:white;border-color:#245ed5;box-shadow:0 2px 10px #245ed540}
 #interrupt{color:#9a4b06;background:#fff4e6;border-color:#f3d5ae}#history-clear{color:#a3342a;background:#fff1ef;border-color:#f2cfc9;height:34px;padding:0 12px;font-size:13px}
-hr{border:0;border-left:1px solid #dee6ef;height:26px;margin:0 6px}
+.mode-badge{font-size:12px;padding:3px 9px;border-radius:6px;background:#e9f1ff;color:#2058c4;border:1px solid #cddfff}
+#rows small{display:block;margin-top:3px;font-family:"Microsoft YaHei";font-size:12px;color:#52657d;white-space:nowrap}
 .status{padding:14px 24px;margin:0 0 18px}
 #line1{font:bold 18px/1.6 "Microsoft YaHei",monospace;color:#10233c}
 #line2{font:15px/1.6 "Microsoft YaHei",monospace;color:#0a6a5d;margin-top:2px}
@@ -37,7 +40,7 @@ table{width:100%;border-collapse:collapse;text-align:center;font:14px monospace}
 .badge{font-size:12px;padding:2px 8px;border-radius:5px;font-family:"Microsoft YaHei"}.badge.DONE{background:#def7ef;color:#007461}.badge.FAILED{background:#ffe7e3;color:#a3342a}.badge.ABORTED{background:#fff0df;color:#ac5309}
 .empty{color:#8a99ad;padding:16px 0;text-align:center;font-family:"Microsoft YaHei"}
 @media(max-width:1100px){.hgrid{grid-template-columns:1fr}}
-@media(max-width:960px){article{grid-template-columns:1fr}.scroll{height:308px;flex:none}nav .push{margin:0}hr,header span{display:none}#map{height:auto}section,nav{padding:14px}nav{gap:8px}header b{font-size:16px}footer{gap:10px}button{padding:0 11px}}
+@media(max-width:960px){article{grid-template-columns:1fr}.scroll{height:308px;flex:none}nav .push{margin:0}.tools+.tools{padding-left:0;border-left:0}hr,header span{display:none}#map{height:auto}section,nav{padding:14px}nav{gap:10px 12px}header b{font-size:16px}footer{gap:10px}button{padding:0 11px}}
 </style>
 <header><div><svg width="34" height="38" viewBox="0 0 34 38" fill="none" stroke="#51e1c4" stroke-width="3"><path d="M17 2 32 10V28L17 36 2 28V10Z M2 10 17 19 32 10 M17 19V36 M10 6 25 14"/></svg><b>智慧仓储调度看板</b><span> /　单车仿真</span><span class="push" id="net">●　连接中…</span><time style="margin-left:auto" id="clock"></time></div></header>
 <main>
@@ -46,28 +49,33 @@ table{width:100%;border-collapse:collapse;text-align:center;font:14px monospace}
   <div id="line2" data-testid="line2">进度：0/0 个路径点 ｜ 累计完成：0</div>
 </section>
 <nav>
-  <button id="load" data-testid="load">↧　载入示例</button>
-  <button id="load-multi" data-testid="load-multi" title="载入 3 条带途经站（2~4 站）的多站点示例任务">↧　载入多站点</button>
-  <button id="run" data-testid="run">▶　开始</button>
-  <button id="step" data-testid="step">⏭　单步</button>
-  <button id="interrupt" data-testid="interrupt">⚠　中断</button>
-  <button id="reset" data-testid="reset">↺　重置</button>
-  <hr>
-  <label for="rounds">执行轮数</label><input id="rounds" data-testid="rounds" type="number" min="1" max="50" value="3">
-  <button id="auto" data-testid="auto">执行</button>
-  <small class="push">路径算法</small><button id="algo" data-testid="algo" title="切换 BFS / A*"></button>
+  <div class="tools">
+    <button id="load" data-testid="load">↧　载入示例</button>
+    <button id="load-multi" data-testid="load-multi" aria-pressed="false" title="载入 3 条带途经站（2~4 站）的多站点示例任务">↧　载入多站点</button>
+    <button id="run" data-testid="run">▶　开始</button>
+    <button id="step" data-testid="step">⏭　单步</button>
+    <button id="interrupt" data-testid="interrupt">⚠　中断</button>
+    <button id="reset" data-testid="reset">↺　重置</button>
+  </div>
+  <div class="tools">
+    <label for="rounds">执行轮数</label><input id="rounds" data-testid="rounds" type="number" min="1" max="50" value="3">
+    <button id="auto" data-testid="auto">执行</button>
+  </div>
+  <div class="tools">
+    <small>路径算法</small><button id="algo" data-testid="algo" title="切换 BFS / A*"></button>
+  </div>
 </nav>
 <article>
 <section><div class="row" style="flex-wrap:wrap"><h2>仓库地图</h2><small>12 × 10</small><small>点通道空格可加 / 删动态障碍</small><small class="push" id="pos"></small></div>
 <svg id="map" data-testid="map" viewBox="0 0 624 528" role="img" aria-label="仓库栅格、货架和小车路线"></svg>
-<footer><span><i style="background:#235edf"></i>小车</span><span><i style="background:#90a3ba"></i>货架</span><span><i style="background:#039982;border-radius:50%"></i>起点</span><span><i style="background:#ee9033;transform:rotate(45deg)"></i>终点</span><span><i style="width:19px;height:6px;border-top:3px dashed #3475ed"></i>规划路径</span><span><i style="background:#e2563f;border-radius:50%"></i>动态障碍</span></footer></section>
+<footer><span><i style="background:#235edf"></i>小车</span><span><i style="background:#90a3ba"></i>货架</span><span><i style="background:#039982;border-radius:50%"></i>起点</span><span><i style="background:#6b5ce7;border-radius:50%"></i>途经站</span><span><i style="background:#ee9033;transform:rotate(45deg)"></i>终点</span><span><i style="width:19px;height:6px;border-top:3px dashed #3475ed"></i>规划路径</span><span><i style="background:#e2563f;border-radius:50%"></i>动态障碍</span></footer></section>
 <aside><section><div class="row"><h2 id="caption">当前任务</h2><span class="push" id="state" data-testid="state">待命</span></div>
 <div class="row" style="margin:16px 0 10px"><b id="task" data-testid="task">—</b><small id="route"></small></div>
 <div class="row"><small id="steps" data-testid="steps"></small><b class="push" id="progress" data-testid="progress">0%</b></div><progress id="bar" max="100" value="0"></progress>
 <div class="row stats"><small>累计完成 <b id="done" data-testid="done" style="color:#08826e">0</b></small><small>未完成 <b id="left" data-testid="left" style="color:#20324c">0</b></small><small>失败 <b id="fail" data-testid="fail">0</b></small></div>
 <div class="row session" data-testid="stats" id="stats"><span>总任务<b id="st-total">0</b></span><span>总耗时<b id="st-totalMs">—</b></span><span>平均<b id="st-avgMs">—</b></span><span>最长<b id="st-maxMs">—</b></span><span>最短<b id="st-minMs">—</b></span></div>
 <small id="err" style="display:block;margin-top:8px"></small></section>
-<section class="list"><div class="row"><h2>任务队列</h2><small class="push" id="size"></small></div>
+<section class="list"><div class="row"><h2>任务队列</h2><span class="mode-badge" id="queue-mode" hidden></span><small class="push" id="size"></small></div>
 <div class="scroll"><table><thead><tr><th>任务编号</th><th>起点</th><th>终点</th><th>优先级</th></tr></thead><tbody id="rows"></tbody></table></div></section></aside>
 </article>
 <section id="history" data-testid="history">

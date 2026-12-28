@@ -451,12 +451,22 @@ export class Scheduler {
    * 状态快照（不含 map / queue 等大字段）。
    */
   getState() {
+    const task = this.currentTask;
     return {
       tick: this.tickCount,
       state: this.state,
       stateLabel: STATE_LABELS[this.state],
       algorithm: this.algorithm,
-      currentTaskId: this.currentTask ? this.currentTask.id : null,
+      currentTaskId: task ? task.id : null,
+      // 当前任务完整起终点与途经站（看板按当前任务画起点/终点，不按地图站台全画）
+      currentTask: task
+        ? {
+            id: task.id,
+            from: { r: task.from.r, c: task.from.c },
+            to: { r: task.to.r, c: task.to.c },
+            stops: Array.isArray(task.stops) ? task.stops.map((p) => ({ r: p.r, c: p.c })) : [],
+          }
+        : null,
       progress: { done: this.progress.done, total: this.progress.total },
       completedCount: this.completedCount,
       failedCount: this.failedCount,
