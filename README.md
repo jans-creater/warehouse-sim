@@ -8,7 +8,7 @@
 
 - 技术栈：Node.js 22（ESM）+ Express 5 + 原生 HTML/CSS/JS + `node:sqlite`（Node 内置）+ `node:test` + GitHub Actions
 - 零构建工具、零前端框架；`npm install` 只装一个包（Express），数据库不新增任何 npm 依赖
-- 当前状态：**可运行原型 V0.2（2026-12-24，提交08）**——核心模块、服务端 17 条路由、看板与历史台账、基准/对比脚本与 97 例单测均已完成；真实服务跑完同一批 10 条任务（167 tick / 157.0 s）连续 3 次结果一致，基础功能自测 22 条通过（失败 0）；提交05~08 文档包已成稿，标签 `v0.2.0` 已于 12/23 推送（指向 `3bf8284`；与 `v0.1.0` 功能相同，仅版本号升为 0.2.0），系统设计文档已更新到 V2
+- 当前状态：**候选版 V1.0.0-rc.1（2026-12-28，提交09 候选冻结）**——核心模块、服务端 17 条路由、看板与 SQLite 历史台账、基准/对比脚本与 **113 例**单测（含 FR-E-02 多站点 16 例）；`FR-B-01~05` 与 `FR-E-01/02/03/05` 全部实现（`FR-E-04` 明确不做）；隔离实例回归 **47 条全过**（失败 0）、真实服务按默认配置 167 s 跑完 10 条任务（167 tick、统计 157.0 s）、基准与双算法对比各复跑 3 次结论不变；提交05~09 文档包已成稿，标签 `v1.0.0-rc.1` 已于 12/28 打于提交09 合并后的 `main`（供 12/29 交叉互测）
 
 ## 目录
 
@@ -28,7 +28,7 @@
 
 ## 功能范围与完成状态
 
-> 范围：FR-B-01~05 全做；FR-E-01、FR-E-03 保底；FR-E-05 冲刺；FR-E-02 / FR-E-04 明确不做（Issue #17 / #18 已关闭）。
+> 范围：FR-B-01~05 全做；FR-E-01、FR-E-03 保底；FR-E-05 冲刺；**FR-E-02 多站点路线表于 2026-12-28 增补实现（PR #70，随 `v1.0.0-rc.1` 冻结）**；仅 FR-E-04 明确不做（Issue #18）。
 > 说明：原「不做数据库」的口径在 2026-12-20 按《开发任务清单》修订为 **SQLite 单文件台账**（`node:sqlite` 内置驱动，不新增 npm 依赖），落库范围与不落库边界见 [`docs/design/数据库设计.md`](docs/design/数据库设计.md)。
 
 ### 基础功能（必做，FR-B）
@@ -43,12 +43,12 @@
 
 ### 扩展功能（选做，FR-E）
 
-| 编号 | 功能 | 定位 | 计划完成 | 当前状态（2026-12-20） |
+| 编号 | 功能 | 定位 | 计划完成 | 当前状态（2026-12-28） |
 |---|---|---|---|---|
 | FR-E-01 | 定时自动调度 `AutoDispatch(rounds)`：一键启动、跑完 N 轮自动停、可强制中止 | **保底** | 12/25 | ✅ 已实现（提前）：`POST /api/auto` + 看板「轮数 + 执行」+ 中途可停 |
 | FR-E-03 | 调度统计：总任务数、总耗时、平均、最长、最短每趟耗时 | **保底** | 12/25 | ✅ 已实现（提前）：`stats.js` 接入看板会话统计卡 + 历史累计卡 |
 | FR-E-05 | 动态重规划 + 双算法对比（BFS / A* 可切换，同图同任务集量化对比） | **冲刺** | 12/26 | ✅ 已实现（提前）：动态障碍 → 避让 → 重规划；`compare-algorithms.js` + 对比记录 |
-| FR-E-02 | 多站点路线表 | 本轮不做 | — | —（Issue #17，写进总结报告「不足与展望」） |
+| FR-E-02 | 多站点路线表（可选 `stops` 1~4 个有序途经站） | **增补**（12/28） | 12/28 | ✅ 已实现（PR #70）：分段规划拼接、到站停靠 `kDwellTicks`、避让后按剩余站点重规划、事件 `STOP_ARRIVED` / `STOP_DEPARTED`、快照 `stops` 进度；`npm run demo:multistop` + 16 例单测 + 4 条接口回归 |
 | FR-E-04 | 多执行单元并发与冲突避让 | 本轮不做 | — | —（Issue #18，写进总结报告「不足与展望」） |
 
 > 代码与测试在 12/19~20 周末提前完成，**提交节点仍按三周排期走**：12/21 交 05，12/22 起依次交 06~12（文档、截图/录屏、互测、总结报告与答辩按排期推进）。
@@ -59,10 +59,11 @@
 
 ```bash
 npm install        # 安装依赖（仅 express 5.3.0）
-npm test           # 运行全部单元测试（node --test，当前 97 例）
+npm test           # 运行全部单元测试（node --test，当前 113 例）
 npm start          # 启动服务，浏览器打开 http://localhost:3000
 npm run sim        # 基准测定：5 轮 × 1000 次 plan()/tick() + 落库开销，输出 Markdown
 npm run compare    # 双算法对比：默认地图 × 50 任务 × BFS/A* 各 3 次
+npm run demo:multistop   # FR-E-02 多站点路线演示（3 条含途经站示例任务；可加 --astar / --obstacle=r,c）
 ```
 
 首次运行说明：
@@ -80,14 +81,14 @@ npm run compare    # 双算法对比：默认地图 × 50 任务 × BFS/A* 各 3
 
 ## 复现步骤（验收演示）
 
-> 提交07 实测环境：Windows 11 x64、Node `v22.23.4`、npm `10.9.9`、Edge `159.0.4402.72`；截图与自测数据取自代码基线 `v0.1.0`（`4fa6ab1`），当前版本 `v0.2.0`（`3bf8284`）功能相同、仅版本号不同；完整说明见 [`docs/submissions/07-可运行原型包/07-可运行原型包.md`](docs/submissions/07-可运行原型包/07-可运行原型包.md) §7。
+> 提交09 实测环境：Windows 11 x64、Node `v22.23.4`、npm `10.9.9`、Chrome `159.0.8154.113`；数据取自代码基线 `v1.0.0-rc.1`（提交09 候选冻结，含 FR-E-02）。提交07 的历史截图与自测数据取自 `v0.1.0`（`4fa6ab1`），完整说明见 [`docs/submissions/07-可运行原型包/07-可运行原型包.md`](docs/submissions/07-可运行原型包/07-可运行原型包.md) §7；本轮测试材料见 [`docs/submissions/09-测试与优化包/09-测试与优化包.md`](docs/submissions/09-测试与优化包/09-测试与优化包.md)。
 
 ### 从零启动（约 1 分钟）
 
-1. 安装 Node.js ≥ 22.5；`git clone https://github.com/jans-creater/warehouse-sim.git && cd warehouse-sim`（或 `git checkout v0.2.0`）。
+1. 安装 Node.js ≥ 22.5；`git clone https://github.com/jans-creater/warehouse-sim.git && cd warehouse-sim`（或 `git checkout v1.0.0-rc.1`）。
 2. `npm install` → 约 10 s，仅安装 `express@5.3.0`。
-3. `npm test` → 预期 `tests 97 / pass 97 / fail 0`（约 5~10 s，随机器波动）。
-4. `npm start` → 终端出现 `ExperimentalWarning`（属正常提示）+ `[warehouse-sim v0.2.0] 已启动: http://localhost:3000/`；浏览器打开 <http://localhost:3000/>；`curl http://localhost:3000/health` 返回 `{"ok":true,"name":"warehouse-sim","version":"0.2.0","db":"ok"}`。
+3. `npm test` → 预期 `tests 113 / pass 113 / fail 0`（约 1~5 s，随机器波动）。
+4. `npm start` → 终端出现 `ExperimentalWarning`（属正常提示）+ `[warehouse-sim v1.0.0-rc.1] 已启动: http://localhost:3000/`；浏览器打开 <http://localhost:3000/>；`curl http://localhost:3000/health` 返回 `{"ok":true,"name":"warehouse-sim","version":"1.0.0-rc.1","db":"ok"}`。
 5. 需要清空历史时：点看板「清空历史」→ 原生 `confirm` → 确定；或 `curl -X POST http://localhost:3000/api/history/clear -H "Content-Type: application/json" -d '{"confirm":true}'`。
 
 ### 看板演示（验收路径）
@@ -103,7 +104,8 @@ npm run compare    # 双算法对比：默认地图 × 50 任务 × BFS/A* 各 3
 | 7 | 动态障碍（接口演示，运行中执行）<br>`curl -X POST http://localhost:3000/api/obstacles -H "Content-Type: application/json" -d '{"op":"add","cell":{"r":0,"c":3}}'` | 下一格被占 → 状态进入 `AVOIDING`（避让）→ 下一 tick `REPLANNED` 重规划绕行 → 回 `EXECUTING` 完成（`/api/history/events` 可查 `YIELD_START/REPLANNED/YIELD_END`）；自测中 `(0,2)` 加 `(0,3)` 后绕行 20 点/19 步，T-001 共 27 tick 完成（移除障碍把 `add` 改 `remove`） |
 | 8 | 点导航栏「算法」按钮（BFS ⇄ A*）或 `POST /api/config {"algorithm":"astar"}` | 规划事件标注 `astar`；T-001 仍 12 点/11 步；`npm run compare` 复现路径总长均 417、`explored` BFS 39.66 vs A* 10.26（少 74.1%） |
 | 9 | 「清空历史」→ confirm 确定 | 历史台账归零；点取消不发请求；缺 `confirm:true` 返回 `400 CONFIRM_REQUIRED` |
-| 10 | 终端 `npm run sim` / `npm run compare` | 输出基准 5 轮表与双算法对比表（原始记录在 `docs/benchmark/`） |
+| 10 | 终端 `npm run sim` / `npm run compare` | 输出基准 5 轮表与双算法对比表（原始记录在 `docs/benchmark/`；12/28 复跑 3 次见 [`docs/benchmark/基准与对比复跑记录-20261228.md`](docs/benchmark/基准与对比复跑记录-20261228.md)） |
+| 11 | 终端 `npm run demo:multistop`（可加 `--astar` 或 `--obstacle=4,0`） | 3 条多站点示例按 `from → 途经站 → to` 依次到达，每站停靠 2 tick：M-001 46 tick / 39 点（2 站）、M-002 42 tick / 33 点（3 站）、M-003 43 tick / 32 点（4 站），合计 134 tick；加 `--obstacle=4,0` 时 tick6 避让 → tick7 重规划 41 步 / 42 点，M-001 54 tick 完成、途经站 2/2，合计 142 tick |
 
 > 命令说明：Git Bash 可直接执行；PowerShell 5.x 中 `curl` 是 `Invoke-WebRequest` 别名，请改用 `curl.exe`（JSON 用单引号包裹）。动态障碍要求目标格可走、非站台、非小车所在格，否则返回 `400 INVALID_CELL`。
 > 自测表（22 条）与 3 张运行截图：[`docs/submissions/07-可运行原型包/自测表.md`](docs/submissions/07-可运行原型包/自测表.md)、[`docs/submissions/07-可运行原型包/evidence/`](docs/submissions/07-可运行原型包/evidence/)。
@@ -117,7 +119,7 @@ npm run compare    # 双算法对比：默认地图 × 50 任务 × BFS/A* 各 3
 | 核心逻辑 | 纯 JS 模块（不依赖 Express / 定时器 / 数据库） | 可单测、可复现：`tick()` 手动推进，测试不靠 `sleep`；`core` 不出现 `node:sqlite`/SQL |
 | 前端看板 | 原生 HTML + CSS + JS（`fetch` 轮询） | 不学新框架；轮询 500 ms 足够 FR-B-04「一个刷新周期内体现」 |
 | 数据 | `config/*.json`、`data/*.json` + SQLite 台账（`node:sqlite`） | 静态配置/地图/示例任务用 JSON；运行台账、历史统计用单文件 SQLite，零新增依赖 |
-| 测试 | Node 内置 `node:test` + `node:assert` | 零依赖；`npm test` 即 `node --test`，97 例 |
+| 测试 | Node 内置 `node:test` + `node:assert` | 零依赖；`npm test` 即 `node --test "tests/*.test.js"`，113 例 |
 | CI | GitHub Actions：`npm test` | 每次 PR 自动跑测试，`test` 绿才允许合并 |
 
 ## 配置常量（十二个）
@@ -164,6 +166,7 @@ warehouse-sim/
 ├─ data/
 │  ├─ maps/default.json             12 列 × 10 行栅格地图（可走 72 格）
 │  ├─ tasks/sample-tasks.json       12 条示例任务（含 2 条 from→to 重复）
+│  ├─ tasks/sample-multistop.json   3 条多站点示例任务（途经 2 / 3 / 4 站，FR-E-02）
 │  └─ runtime/                      运行期数据库目录（自动创建，不入库）
 ├─ src/
 │  ├─ config.js                     唯一读配置文件的入口
@@ -173,7 +176,7 @@ warehouse-sim/
 │  │  ├─ map.js                     GridMap（校验 / 可走 / 四邻域固定顺序 / 站台）
 │  │  ├─ router.js                  Router：BFS（默认）+ A*（可切换），动态障碍
 │  │  ├─ carrier.js                 Carrier（路径执行 / 停靠 / 中断）
-│  │  ├─ scheduler.js               Scheduler（状态机 / 避让 / 重规划 / 记录）
+│  │  ├─ scheduler.js               Scheduler（状态机 / 避让 / 重规划 / 途经站分段与停靠 / 记录）
 │  │  ├─ stats.js                   Stats（summary / formatSummary）
 │  │  └─ simEngine.js               SimEngine（组合根 / 运行控制 / 自动轮次 / 快照）
 │  ├─ db/
@@ -185,20 +188,21 @@ warehouse-sim/
 │  └─ public/                       看板 index.html / app.js（原生 HTML/CSS/JS）
 ├─ scripts/
 │  ├─ measure-baseline.js           基准测定（FR-B-05，含落库开销）
-│  └─ compare-algorithms.js         BFS vs A* 对比（FR-E-05）
-├─ tests/                           node:test 单测（11 个文件，97 例）
+│  ├─ compare-algorithms.js         BFS vs A* 对比（FR-E-05）
+│  └─ demo-multistop.js             多站点路线离线演示（FR-E-02）
+├─ tests/                           node:test 单测（12 个文件，113 例）
 └─ docs/                            计划、设计、提交包、模板、会议记录、基准原始记录
 ```
 
 ## 接口与看板
 
-- **接口契约**：[`docs/design/接口设计.md`](docs/design/接口设计.md)——17 条路由（健康检查、状态快照、配置、任务、运行/自动/停止/单步/中断、动态障碍、算法切换、重置、历史总览/记录/事件/清空）、StateSnapshot 字段、错误码表、18 种事件类型、看板两行文本格式与状态文案映射。
-- **看板**：`http://localhost:3000/`，每 `kRefreshMs`（500 ms）并行轮询 `/api/state` 与 `/api/history`；显示两行状态、地图（路径/起终点/障碍/小车）、当前任务卡、会话统计卡、队列、历史台账（累计卡 + 最近 20 条记录 + 最近 10 个批次）；按钮：载入示例、开始/停止、单步、中断、重置、执行轮数、算法切换（BFS ⇄ A*）、清空历史（原生 `confirm`）。请求失败保留上次数据并提示「数据过期」，业务拒绝显示服务端 `message`。
+- **接口契约**：[`docs/design/接口设计.md`](docs/design/接口设计.md)——17 条路由（健康检查、状态快照、配置、任务、运行/自动/停止/单步/中断、动态障碍、算法切换、重置、历史总览/记录/事件/清空）、StateSnapshot 字段、错误码表、20 种事件类型（含 FR-E-02 的 `STOP_ARRIVED` / `STOP_DEPARTED`）、看板两行文本格式与状态文案映射；§11 为 12/28 多站点增补（`stops` 字段、快照 `stops` 进度）。
+- **看板**：`http://localhost:3000/`，每 `kRefreshMs`（500 ms）并行轮询 `/api/state` 与 `/api/history`；显示两行状态（多站点任务追加「途经站：已到/总数」）、地图（路径/起终点/障碍/小车）、当前任务卡、会话统计卡、队列（多站点任务标出途经站）、历史台账（累计卡 + 最近 20 条记录 + 最近 10 个批次）；按钮：载入示例、开始/停止、单步、中断、重置、执行轮数、算法切换（BFS ⇄ A*）、清空历史（原生 `confirm`）。请求失败保留上次数据并提示「数据过期」，业务拒绝显示服务端 `message`。
 - **动态障碍**：`POST /api/obstacles {op:"add"|"remove", cell:{r,c}}` 立即生效；执行中加障碍 → `AVOIDING` → 重规划绕行 → 完成（现场可演示）。
 
 ## 测试与基准
 
-- **单元测试**：`npm test` → `node --test`，共 **97 例**，2026-12-20 实测全绿（耗时约 5.6 s）：
+- **单元测试**：`npm test` → `node --test "tests/*.test.js"`，共 **113 例**，2026-12-28 实测全绿（113/113，约 1 s；原始日志见 [`docs/submissions/09-测试与优化包/evidence/npm-test-原始日志.txt`](docs/submissions/09-测试与优化包/evidence/npm-test-原始日志.txt)）：
 
   | 测试文件 | 例数 | 覆盖 |
   |---|---|---:|
@@ -213,9 +217,12 @@ warehouse-sim/
   | `tests/db.test.js` | 12 | 仓储层：插入/查询/过滤/分页/统计/清空 |
   | `tests/persist.test.js` | 8 | persister 写入顺序、事件 seq 连续、自动 3 轮任务行、库故障不抛 |
   | `tests/api.test.js` | 9 | 17 条路由主流程、错误码、重启历史仍在、清空需确认、自动 1 轮 |
+  | `tests/multistop.test.js` | 16 | FR-E-02：stops 校验/去重键、2~4 站分段与停靠、BFS/A* 一致、避让重规划、失败码、快照/记录 stops 进度、API 受理与拒绝、示例文件 |
 
 - **基准测定**：[`docs/benchmark/基准测定-原始记录.md`](docs/benchmark/基准测定-原始记录.md)（`npm run sim` 原始输出）——单次 `plan()` 约 0.01 ms、单次 `tick()` 约 0.003 ms，远小于 `kStepMs=1000 ms`；落库开销约 0.4~0.5 ms/次。
 - **双算法对比**：[`docs/benchmark/双算法对比.md`](docs/benchmark/双算法对比.md)（`npm run compare` 原始输出）——同图 × 50 任务 × 3 次：路径总长一致（417 步）；平均 `explored` BFS 39.66 vs A* 10.26（少 74.1%）；成功率均 100%；`costMs` 在 0.0x ms/任务量级、轮间波动明显（文中已说明代价与适用场景）。
+- **12/28 复跑**：[`docs/benchmark/基准与对比复跑记录-20261228.md`](docs/benchmark/基准与对比复跑记录-20261228.md)——基准与对比各连跑 3 次：`plan()` 0.0114~0.0134 ms、`tick()` 0.0026~0.0039 ms、落库 0.48~0.58 ms/次，均远小于 `kStepMs=1000 ms`；对比 3 次路径总长均 417、成功 150/150、`explored` 39.66 vs 10.26（少 74.1%）不变，`costMs` 倍率 0.47× / 0.92× / 0.48× 随宿主负载波动。
+- **隔离回归**：提交09 隔离实例（临时库 + `kStepMs=1000` 手动 `POST /api/step` 推进）**47 条用例全过**（FR-B 01~05、FR-E 01/02/03/05、看板无头 Chrome 实渲染 6 状态逐字比对、数据库 13 条、文档一致性 1 条）；逐条实际结果见 [`docs/submissions/09-测试与优化包/测试用例集.md`](docs/submissions/09-测试与优化包/测试用例集.md)。
 
 ## 三周节点与仓库产物
 
@@ -229,7 +236,7 @@ warehouse-sim/
 | 提交06 | 12/22 二 | 核心模块开发包 | `docs/submissions/06-核心模块开发包/` | — |
 | 提交07 | 12/23 三 | 可运行原型包（原型 V0.1） | `docs/submissions/07-可运行原型包/`、截图/录屏 | — |
 | 提交08 | 12/24 四 | 周报2 + 中期成果包（原型 V0.2、设计文档 V2、自测报告、完成矩阵、整改清单、最后一周计划、PPT） | `docs/submissions/08-周报2与中期成果包/`、`docs/design/系统设计文档V2.md` | `v0.2.0`（12/23 已打） |
-| 提交09 | 12/28 一 | 测试与优化包（候选 V1.0） | `docs/submissions/09-测试与优化包/`、`docs/benchmark/` | `v1.0.0-rc.1` |
+| 提交09 | 12/28 一 | 测试与优化包（候选 V1.0、互测方案、47 条回归、基准复跑） | `docs/submissions/09-测试与优化包/`、`docs/benchmark/` | `v1.0.0-rc.1`（12/28 已打） |
 | 提交10 | 12/29 二 | 交叉互测报告包 | `docs/submissions/10-交叉互测报告包/` | — |
 | 提交11 | 12/30 三 | 最终交付候选包 | `docs/submissions/11-最终交付候选包/` | `v1.0.0` |
 | 提交12 | 12/31 四 | 课程最终成果包（终期答辩） | `docs/submissions/12-课程最终成果包/` | `v1.0.1`（如整改） |
@@ -275,6 +282,8 @@ warehouse-sim/
 | [`docs/submissions/06-核心模块开发包/`](docs/submissions/06-核心模块开发包/) | 提交06 成稿：模块源码与提交记录、功能—模块—接口对应表、单元测试记录、典型调试记录、接口变更说明、AI 使用及验证记录 |
 | [`docs/submissions/07-可运行原型包/`](docs/submissions/07-可运行原型包/) | 提交07 成稿：可运行原型 V0.1 说明、基础功能自测表（22 条）、3 张运行截图、测试日志、已知问题、功能完成度统计、更新后的 README 与复现步骤 |
 | [`docs/submissions/08-周报2与中期成果包/`](docs/submissions/08-周报2与中期成果包/) | 提交08 成稿：周报2、原型 V0.2 说明、自测报告、功能完成矩阵、提交记录、整改清单、最后一周计划、答辩 PPT（7 页） |
+| [`docs/submissions/09-测试与优化包/`](docs/submissions/09-测试与优化包/) | 提交09 成稿：互测方案、测试用例集（47 条）、互测检查单、测试环境与数据说明、预期结果、回归自测记录、候选 V1.0 冻结说明、外出互测记录表 3 份、evidence 原始证据 |
+| [`docs/benchmark/基准与对比复跑记录-20261228.md`](docs/benchmark/基准与对比复跑记录-20261228.md) | 基准测定与双算法对比各 3 次复跑汇总（含波动解读与 6 份原始输出） |
 
 ## AI 使用声明
 

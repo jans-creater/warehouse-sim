@@ -1,0 +1,40 @@
+
+> warehouse-sim@1.0.0-rc.1 demo:multistop
+> node scripts/demo-multistop.js --obstacle=4,0
+
+FR-E-02 多站点路线演示：3 条示例任务，算法 bfs，运行中在 (4,0) 注入障碍
+
+  M-001  (0,0) → 途经 [(9,0) → (0,11)] → (9,11)  [high]
+  M-002  (9,0) → 途经 [(3,3) → (6,6) → (9,11)] → (0,11)  [normal]
+  M-003  (0,11) → 途经 [(0,9) → (3,6) → (6,3) → (9,0)] → (9,11)  [low]
+
+[tick 5] 注入动态障碍 (4,0) → 成功
+
+到站 / 避让事件：
+  tick   6  YIELD_START   M-001  下一步 (4,0) 被占用，进入避让
+  tick   7  REPLANNED     M-001  重规划成功：41 步 / 42 个路径点
+  tick  19  STOP_ARRIVED  M-001  到达途经站 1/2：(9,0)
+  tick  21  STOP_DEPARTED M-001  离开途经站 1/2，前往下一站
+  tick  41  STOP_ARRIVED  M-001  到达途经站 2/2：(0,11)
+  tick  43  STOP_DEPARTED M-001  离开途经站 2/2，前往下一站
+  tick  66  STOP_ARRIVED  M-002  到达途经站 1/3：(3,3)
+  tick  68  STOP_DEPARTED M-002  离开途经站 1/3，前往下一站
+  tick  74  STOP_ARRIVED  M-002  到达途经站 2/3：(6,6)
+  tick  76  STOP_DEPARTED M-002  离开途经站 2/3，前往下一站
+  tick  84  STOP_ARRIVED  M-002  到达途经站 3/3：(9,11)
+  tick  86  STOP_DEPARTED M-002  离开途经站 3/3，前往下一站
+  tick 102  STOP_ARRIVED  M-003  到达途经站 1/4：(0,9)
+  tick 104  STOP_DEPARTED M-003  离开途经站 1/4，前往下一站
+  tick 110  STOP_ARRIVED  M-003  到达途经站 2/4：(3,6)
+  tick 112  STOP_DEPARTED M-003  离开途经站 2/4，前往下一站
+  tick 118  STOP_ARRIVED  M-003  到达途经站 3/4：(6,3)
+  tick 120  STOP_DEPARTED M-003  离开途经站 3/4，前往下一站
+  tick 126  STOP_ARRIVED  M-003  到达途经站 4/4：(9,0)
+  tick 128  STOP_DEPARTED M-003  离开途经站 4/4，前往下一站
+
+终态记录：
+  M-001  DONE   ticks= 54  pathPoints= 42（参考  39，38 步）  waitTicks=2  途经站 2/2  ≠ 参考 39
+  M-002  DONE   ticks= 42  pathPoints= 33（参考  33，32 步）  waitTicks=0  途经站 3/3  与逐段参考一致
+  M-003  DONE   ticks= 43  pathPoints= 32（参考  32，31 步）  waitTicks=0  途经站 4/4  与逐段参考一致
+
+合计 142 tick；完成 3 / 失败 0
