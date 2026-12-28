@@ -419,6 +419,8 @@ export class SimEngine {
       stateLabel: s.stateLabel,
       algorithm: this.algorithm,
       currentTaskId: s.currentTaskId,
+      // 看板按当前任务决定地图上的起点 / 终点 / 途经站标记
+      currentTask: s.currentTask ? { ...s.currentTask } : null,
       progress: { done: s.progress.done, total: s.progress.total },
       completedCount: s.completedCount,
       failedCount: s.failedCount,

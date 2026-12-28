@@ -72,7 +72,7 @@ test('GET /api/state 初始字段齐全；GET /api/config；静态首页可访�
     assert.equal(state.status, 200);
     const b = state.body;
     for (const key of [
-      'tick', 'running', 'stopReason', 'state', 'stateLabel', 'algorithm', 'currentTaskId', 'progress',
+      'tick', 'running', 'stopReason', 'state', 'stateLabel', 'algorithm', 'currentTaskId', 'currentTask', 'progress',
       'completedCount', 'failedCount', 'queueSize', 'carrier', 'path', 'map', 'obstacles', 'lastError',
       'auto', 'queue', 'events', 'stats',
     ]) {
@@ -83,6 +83,7 @@ test('GET /api/state 初始字段齐全；GET /api/config；静态首页可访�
     assert.equal(b.state, 'IDLE');
     assert.equal(b.stateLabel, '待命');
     assert.equal(b.algorithm, 'bfs');
+    assert.equal(b.currentTask, null);
     assert.deepEqual(b.progress, { done: 0, total: 0 });
     assert.equal(b.queueSize, 0);
     assert.equal(b.carrier, null);

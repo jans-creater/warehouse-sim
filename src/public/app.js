@@ -128,7 +128,11 @@ function renderStatus() {
   $('steps').textContent = `路径点　${s.progress.done} / ${total}`;
   $('progress').textContent = `${percent}%`;
   $('bar').value = percent;
-  const routeText = s.path.length > 0 ? `${coord(s.path[0])} → ${coord(s.path[s.path.length - 1])}` : '暂无任务';
+  const routeText = s.path.length > 0
+    ? `${coord(s.path[0])} → ${coord(s.path[s.path.length - 1])}`
+    : s.currentTask
+      ? `${coord(s.currentTask.from)} → ${coord(s.currentTask.to)}`
+      : '暂无任务';
   const stopsText = s.stops && s.stops.total > 0 ? ` ｜ 途经 ${s.stops.visited}/${s.stops.total} 站` : '';
   $('route').textContent = `${routeText}${stopsText}`;
 
@@ -169,10 +173,6 @@ function buildGrid(map) {
       let cell = '<rect x="-24" y="-24" width="48" height="48" fill="#f6f9fd" stroke="#dbe4ef"/>';
       if (ch === '#') {
         cell += '<rect x="-20" y="-21" width="40" height="42" rx="5" fill="#8296af"/><rect x="-20" y="-21" width="40" height="38" rx="5" fill="#afc0d4"/><path d="M-14 -11H14 M-14 0H14 M-14 11H14" stroke="#889fb9" stroke-width="4"/>';
-      } else if (ch === 'S') {
-        cell += '<circle r="14" fill="#ccf6eb" stroke="#039982" stroke-width="4"/>';
-      } else if (ch === 'G') {
-        cell += '<path d="M0 -15L15 0 0 15 -15 0Z" fill="#ee9033" stroke="white" stroke-width="2"/>';
       }
       const labels = `<g text-anchor="middle" fill="#73859c" font-size="14">${r === 0 ? `<text y="-31">${c}</text>` : ''}${c === 0 ? `<text x="-37" y="5">${r}</text>` : ''}</g>`;
       const name = ch === '#' ? '货架' : ch === 'S' ? '拣货站' : ch === 'G' ? '打包站' : '通道';
@@ -196,10 +196,21 @@ function renderMap() {
 
   if (s.path.length > 0) {
     overlay += `<polyline points="${s.path.map((p) => `${xOf(p)},${yOf(p)}`).join(' ')}" fill="none" stroke="#3776ef" stroke-width="5" stroke-dasharray="9 6"/>`;
-    const first = s.path[0];
-    const last = s.path[s.path.length - 1];
-    overlay += `<circle transform="${at(first)}" r="21" fill="#ccf6eb" stroke="#039982" stroke-width="4"/>`;
-    overlay += `<path transform="${at(last)}" d="M0 -19L19 0 0 19 -19 0Z" fill="#ee9033" stroke="white" stroke-width="3"/>`;
+  }
+
+  // 起点 / 途经站 / 终点只按「当前任务」画；待命或无任务时不画任何起终点
+  const task = s.currentTask;
+  const from = task ? task.from : s.path.length > 0 ? s.path[0] : null;
+  const to = task ? task.to : s.path.length > 0 ? s.path[s.path.length - 1] : null;
+  if (from && to) {
+    const stops = task && Array.isArray(task.stops) ? task.stops : [];
+    const visited = (s.stops && s.stops.visited) || 0;
+    overlay += `<circle transform="${at(from)}" r="20" fill="#ccf6eb" stroke="#039982" stroke-width="4"/>`;
+    stops.forEach((p, i) => {
+      const done = i < visited;
+      overlay += `<g transform="${at(p)}"><circle r="12" fill="${done ? '#e5e0ff' : '#6b5ce7'}" stroke="white" stroke-width="2"/><text text-anchor="middle" y="4.5" font-size="13" font-weight="700" fill="${done ? '#4b3bb8' : 'white'}">${i + 1}</text></g>`;
+    });
+    overlay += `<path transform="${at(to)}" d="M0 -19L19 0 0 19 -19 0Z" fill="#ee9033" stroke="white" stroke-width="3"/>`;
   }
 
   for (const ob of s.obstacles) {
@@ -274,9 +285,19 @@ function renderControls() {
   const busy = view.busy;
   const ready = !!s;
   const active = !!(s && s.currentTaskId && ['PLANNING', 'EXECUTING', 'AVOIDING'].includes(s.state));
+  const multiCurrent = !!(s && s.currentTask && Array.isArray(s.currentTask.stops) && s.currentTask.stops.length > 0);
+  const multiCount = s
+    ? s.queue.filter((t) => Array.isArray(t.stops) && t.stops.length > 0).length + (multiCurrent ? 1 : 0)
+    : 0;
+  const hasMulti = multiCount > 0;
 
   $('load').disabled = !ready || busy || s.running;
   $('load-multi').disabled = !ready || busy || s.running;
+  $('load-multi').classList.toggle('on', hasMulti);
+  $('load-multi').setAttribute('aria-pressed', hasMulti ? 'true' : 'false');
+  const badge = $('queue-mode');
+  badge.hidden = !hasMulti;
+  badge.textContent = hasMulti ? `多站点 ×${multiCount}` : '';
   $('run').disabled = !ready || busy || (!s.running && s.queueSize === 0 && !s.currentTaskId);
   $('run').textContent = s && s.running ? '■　停止' : '▶　开始';
   $('step').disabled = !ready || busy || s.running;
