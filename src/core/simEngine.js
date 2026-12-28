@@ -1,4 +1,4 @@
-// src/core/simEngine.js — SimEngine（组合根；FR-B-01~03、FR-E-01、FR-E-05）
+// src/core/simEngine.js — SimEngine（组合根；FR-B-01~03、FR-E-01、FR-E-02、FR-E-05）
 // 契约见 docs/plan/技术方案蓝图.md §5.8、§3.5：
 //   new SimEngine({config, mapObj, tasks?, sampleTasks?})
 //   enqueue / loadSampleTasks / tick / start / stop / startAuto / addObstacle / removeObstacle
@@ -429,6 +429,8 @@ export class SimEngine {
       map: { rows: this.map.rows, cols: this.map.cols, cells: this.map.cells.slice() },
       obstacles: this.getObstacles(),
       lastError: s.lastError,
+      // FR-E-02：途经站进度（普通任务 total=0）
+      stops: { total: s.stops.total, visited: s.stops.visited },
       auto: { active: this.auto.active, round: this.auto.round, rounds: this.auto.rounds },
       queue: this.queue.list(),
       events: this.events.slice(-this.config.kEventsKeep),
