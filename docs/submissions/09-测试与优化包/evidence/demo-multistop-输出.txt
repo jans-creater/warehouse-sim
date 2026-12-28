@@ -1,5 +1,5 @@
 
-> warehouse-sim@1.0.0-rc.1 demo:multistop
+> warehouse-sim@1.0.0-rc.2 demo:multistop
 > node scripts/demo-multistop.js
 
 FR-E-02 多站点路线演示：3 条示例任务，算法 bfs

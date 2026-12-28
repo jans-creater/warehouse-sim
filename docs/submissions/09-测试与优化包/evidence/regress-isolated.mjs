@@ -277,6 +277,54 @@ for (let r = 0; r < mapObj.rows; r += 1) for (let c = 0; c < mapObj.cols; c += 1
     end();
   }
 
+  begin('TC-B01-09', 'load-sample 可选 sample：缺省仍 12→10；{sample:"multistop"} 载入 3 条带 stops 且重复再载入全判重；非法 sample → 400 INVALID_SAMPLE');
+  {
+    await call('POST', '/api/reset', undefined, { quiet: true });
+    const r0 = await call('POST', '/api/tasks/load-sample');
+    const rMulti = await call('POST', '/api/tasks/load-sample', { sample: 'multistop' });
+    const s1 = await getState();
+    const order = s1.queue.map((t) => t.id);
+    const expOrder = ['T-001', 'T-003', 'T-010', 'M-001', 'T-002', 'T-006', 'T-008', 'T-011', 'M-002', 'T-004', 'T-007', 'T-009', 'M-003'];
+    const m1 = s1.queue.find((t) => t.id === 'M-001');
+    const again = await call('POST', '/api/tasks/load-sample', { sample: 'multistop' });
+    const bad = await call('POST', '/api/tasks/load-sample', { sample: 'nope' });
+    const s2 = await getState({ quiet: true });
+    check('缺省 load-sample 与原有行为一致：added 10、duplicates 2、rejected 0、queueSize 10', r0.status === 200 && r0.json.added.length === 10 && r0.json.duplicates.length === 2 && r0.json.rejected.length === 0 && r0.json.queueSize === 10, JSON.stringify({ a: r0.json.added.length, d: r0.json.duplicates.length, q: r0.json.queueSize }));
+    check('{sample:"multistop"} → 200 sample="multistop"、added=["M-001","M-002","M-003"]、rejected=[]、queueSize=13', rMulti.status === 200 && rMulti.json.ok === true && rMulti.json.sample === 'multistop' && eq(rMulti.json.added, ['M-001', 'M-002', 'M-003']) && eq(rMulti.json.rejected, []) && rMulti.json.queueSize === 13, JSON.stringify({ sample: rMulti.json.sample, added: rMulti.json.added, q: rMulti.json.queueSize }));
+    check('合并队列 13 条按优先级+录入序：M-001(high, 第 4 位)、M-002(normal, 第 9 位)、M-003(low, 第 13 位)；M-001.stops=[(9,0),(0,11)]', eq(order, expOrder) && eq(m1.stops, [{ r: 9, c: 0 }, { r: 0, c: 11 }]), order.join(','));
+    check('再次 {sample:"multistop"} → added=[]、duplicates 3 条（id M-001/M-002/M-003，reason DUPLICATE）、queueSize 仍 13', again.status === 200 && eq(again.json.added, []) && again.json.duplicates.length === 3 && again.json.duplicates.map((d) => d.id).join(',') === 'M-001,M-002,M-003' && again.json.duplicates.every((d) => d.reason === 'DUPLICATE') && again.json.queueSize === 13, JSON.stringify(again.json.duplicates.map((d) => `${d.id}:${d.reason}`)));
+    check('{sample:"nope"} → 400 {ok:false, reason:"INVALID_SAMPLE", message:"sample 只能是 \'default\' 或 \'multistop\'"}，队列不变（13）', bad.status === 400 && bad.json.reason === 'INVALID_SAMPLE' && bad.json.message === "sample 只能是 'default' 或 'multistop'" && s2.queueSize === 13, `${bad.status} ${bad.json.reason} ${bad.json.message}`);
+    setActual('缺省 POST /api/tasks/load-sample → 与 12 条示例一致（added 10 / duplicates 2 / queueSize 10）；{sample:"multistop"} → 200 sample="multistop"、added=["M-001","M-002","M-003"]、queueSize=13，合并队列按优先级+录入序为 T-001,T-003,T-010,M-001,T-002,T-006,T-008,T-011,M-002,T-004,T-007,T-009,M-003，M-001.stops=[(9,0),(0,11)]；再次载入 → duplicates 3 条（M-001/M-002/M-003，DUPLICATE）、added=[]、queueSize 仍 13；{sample:"nope"} → 400 INVALID_SAMPLE「sample 只能是 \'default\' 或 \'multistop\'」，队列不变');
+    end();
+  }
+
+  begin('TC-B01-10', '{sample:"multistop", cancel:true} 取消载入：只移除未派发的多站点任务、普通任务保留、重复取消幂等、运行中的当前多站点任务不受影响');
+  {
+    // 承接 TC-B01-09：队列 13 条（10 普通 + 3 多站点）
+    const c1 = await call('POST', '/api/tasks/load-sample', { sample: 'multistop', cancel: true });
+    const s1 = await getState({ quiet: true });
+    const c2 = await call('POST', '/api/tasks/load-sample', { sample: 'multistop', cancel: true });
+    check('取消载入 → 200 {ok:true, sample:"multistop", canceled:true, removed:["M-001","M-002","M-003"], queueSize:10}', c1.status === 200 && c1.json.ok === true && c1.json.sample === 'multistop' && c1.json.canceled === true && eq(c1.json.removed, ['M-001', 'M-002', 'M-003']) && c1.json.queueSize === 10, JSON.stringify(c1.json));
+    check('取消后队列 10 条、全部为普通任务（无 stops）；重复取消幂等：removed=[]、queueSize 仍 10', s1.queueSize === 10 && s1.queue.every((t) => !(Array.isArray(t.stops) && t.stops.length > 0)) && eq(c2.json.removed, []) && c2.json.canceled === true && c2.json.queueSize === 10, `q=${s1.queueSize} c2.removed=${JSON.stringify(c2.json.removed)}`);
+    // 运行中的当前多站点任务不受 cancel 影响：只移除队列里未派发的 M-002 / M-003
+    await call('POST', '/api/reset', undefined, { quiet: true });
+    await call('POST', '/api/tasks/load-sample', { sample: 'multistop' }, { quiet: true });
+    await call('POST', '/api/run', undefined, { quiet: true });
+    await step({ quiet: true });
+    await step({ quiet: true });
+    const s2 = await getState({ quiet: true });
+    const c3 = await call('POST', '/api/tasks/load-sample', { sample: 'multistop', cancel: true });
+    const s3 = await getState();
+    const { st } = await stepUntilStop(200);
+    const rec = (await call('GET', '/api/history/records?taskId=M-001&limit=1')).json.records[0];
+    const recOther = (await call('GET', '/api/history/records?taskId=M-002')).json;
+    check('tick2 时 M-001 执行中（currentTaskId="M-001"、EXECUTING）；取消只移除队列中的 M-002 / M-003', s2.currentTaskId === 'M-001' && s2.state === 'EXECUTING' && c3.status === 200 && eq(c3.json.removed, ['M-002', 'M-003']) && c3.json.queueSize === 0, JSON.stringify({ removed: c3.json.removed, q: c3.json.queueSize }));
+    check('取消瞬间当前任务不变：currentTaskId="M-001"、EXECUTING、queueSize=0', s3.currentTaskId === 'M-001' && s3.state === 'EXECUTING' && s3.queueSize === 0, JSON.stringify({ task: s3.currentTaskId, state: s3.state, q: s3.queueSize }));
+    check('M-001 继续跑完：completedCount=1、stopReason=QUEUE_EMPTY；记录 M-001 DONE/ticks=46/pathPoints=39；M-002 无记录（被取消未执行）', st.completedCount === 1 && st.failedCount === 0 && st.stopReason === 'QUEUE_EMPTY' && rec.status === 'DONE' && rec.ticks === 46 && rec.pathPoints === 39 && recOther.total === 0, JSON.stringify({ comp: st.completedCount, stop: st.stopReason, rec: { s: rec.status, t: rec.ticks, p: rec.pathPoints }, m2: recOther.total }));
+    setActual('队列 10 普通 + 3 多站点时 POST {sample:"multistop", cancel:true} → 200 {ok:true, sample:"multistop", canceled:true, removed:["M-001","M-002","M-003"], queueSize:10}，10 条普通任务原样保留；再次取消 → removed=[]、queueSize 仍 10（幂等）。另起一轮仅载入多站点并开始执行：tick2 时 M-001 已派发执行中（EXECUTING），取消 → removed=["M-002","M-003"]、queueSize=0，当前任务 M-001 不受影响继续跑完：completedCount=1、stopReason=QUEUE_EMPTY，记录 M-001 DONE / ticks=46 / pathPoints=39，M-002 无记录');
+    end();
+  }
+
   await sess.close();
 }
 
@@ -428,9 +476,9 @@ for (let r = 0; r < mapObj.rows; r += 1) for (let c = 0; c < mapObj.cols; c += 1
     end();
   }
 
-  begin('TC-B05-03', '基准测定复跑 3 次：plan/tick/落库开销均远小于 kStepMs=1000 ms，记录波动范围');
+  begin('TC-B05-03', '基准测定复跑 3 次（rc.2 基线）：plan/tick/落库开销均远小于 kStepMs=1000 ms，数值与原始输出一致');
   {
-    const dir = path.join(root, 'docs/benchmark/复跑-20261228');
+    const dir = path.join(root, 'docs/benchmark/复跑-20261228-rc2');
     const parse = (file) => {
       const t = readFileSync(path.join(dir, file), 'utf8');
       const num = (re) => Number(t.match(re)[1]);
@@ -438,36 +486,39 @@ for (let r = 0; r < mapObj.rows; r += 1) for (let c = 0; c < mapObj.cols; c += 1
       const meanTick = num(/单次均值 \(ms\) \| — \| [\d.]+ \| — \| ([\d.]+) \|/);
       const ev = num(/insertEvent \| \*\*5 轮单次均值\*\* \| — \| ([\d.]+)/);
       const rec = num(/insertRecord \| \*\*5 轮单次均值\*\* \| — \| ([\d.]+)/);
-      const commitOk = /commit：254b629/.test(t);
-      return { meanPlan, meanTick, ev, rec, commitOk };
+      const commit = (t.match(/commit：([0-9a-f]+)/) || [])[1] || '';
+      return { meanPlan, meanTick, ev, rec, commit };
     };
     const runs = ['基准-run1.txt', '基准-run2.txt', '基准-run3.txt'].map(parse);
     const vals = { plan: runs.map((r) => r.meanPlan), tick: runs.map((r) => r.meanTick), ev: runs.map((r) => r.ev), rec: runs.map((r) => r.rec) };
-    const allCommit = runs.every((r) => r.commitOk);
-    check('3 个原始文件均存在且来自 commit 254b629', allCommit && existsSync(path.join(dir, '基准-run3.txt')), JSON.stringify(runs));
-    check('plan 单次均值：0.0134 / 0.0114 / 0.0126 ms（范围 0.0114~0.0134）', eq(vals.plan, [0.0134, 0.0114, 0.0126]), vals.plan.join(' / '));
-    check('tick 单次均值：0.0026 / 0.0028 / 0.0039 ms（范围 0.0026~0.0039）', eq(vals.tick, [0.0026, 0.0028, 0.0039]), vals.tick.join(' / '));
-    check('insertEvent：0.5325 / 0.4857 / 0.4809 ms；insertRecord：0.4825 / 0.4805 / 0.5800 ms', eq(vals.ev, [0.5325, 0.4857, 0.4809]) && eq(vals.rec, [0.4825, 0.4805, 0.58]), `${vals.ev.join('/')} ; ${vals.rec.join('/')}`);
-    check('全部指标最大值 0.58 ms < 0.1% × kStepMs（1 ms），远小于 1000 ms 步进', Math.max(...vals.plan, ...vals.tick, ...vals.ev, ...vals.rec) < 1, `max=${Math.max(...vals.plan, ...vals.tick, ...vals.ev, ...vals.rec)}`);
-    S(`  plan=${vals.plan.join('/')} tick=${vals.tick.join('/')} event=${vals.ev.join('/')} record=${vals.rec.join('/')}`);
-    setActual('3 次复跑单次均值：plan() 0.0134 / 0.0114 / 0.0126 ms（范围 0.0114~0.0134）；tick() 0.0026 / 0.0028 / 0.0039 ms（0.0026~0.0039）；insertEvent 0.5325 / 0.4857 / 0.4809 ms；insertRecord 0.4825 / 0.4805 / 0.5800 ms。四项最大值 0.5800 ms < 1 ms（kStepMs=1000 ms 的 0.06%），与 12/20 原记录（0.0145 / 0.0032 / 0.4304 / 0.4561 ms）同量级');
+    const maxAll = Math.max(...vals.plan, ...vals.tick, ...vals.ev, ...vals.rec);
+    const rangeOk = (a) => Math.max(...a) < 3 * Math.min(...a); // 同量级（最大 < 3× 最小）
+    check('3 个原始文件均存在且 commit 均为 de44f41（1.0.0-rc.2，工作区干净无「未提交改动」标记）', runs.every((r) => r.commit === 'de44f41') && existsSync(path.join(dir, '基准-run3.txt')), JSON.stringify(runs.map((r) => r.commit)));
+    check(`plan() 三次单次均值 ${vals.plan.join(' / ')} ms：3 次同量级且均 < 1 ms`, vals.plan.every((v) => v > 0 && v < 1) && rangeOk(vals.plan), vals.plan.join(' / '));
+    check(`tick() 三次单次均值 ${vals.tick.join(' / ')} ms：3 次同量级且均 < 1 ms`, vals.tick.every((v) => v > 0 && v < 1) && rangeOk(vals.tick), vals.tick.join(' / '));
+    check(`insertEvent ${vals.ev.join(' / ')} ms；insertRecord ${vals.rec.join(' / ')} ms：3 次同量级且均 < 1 ms`, rangeOk(vals.ev) && rangeOk(vals.rec) && Math.max(...vals.ev, ...vals.rec) < 1, `${vals.ev.join('/')} ; ${vals.rec.join('/')}`);
+    check(`全部指标最大值 ${maxAll.toFixed(4)} ms < 1 ms（kStepMs=1000 ms 的 0.1%），远小于 1000 ms 步进`, maxAll < 1, `max=${maxAll}`);
+    S(`  plan=${vals.plan.join('/')} tick=${vals.tick.join('/')} event=${vals.ev.join('/')} record=${vals.rec.join('/')} max=${maxAll}`);
+    setActual(`3 次复跑（commit de44f41，2026-12-28 23:47）单次均值：plan() ${vals.plan.join(' / ')} ms；tick() ${vals.tick.join(' / ')} ms；insertEvent ${vals.ev.join(' / ')} ms；insertRecord ${vals.rec.join(' / ')} ms。全部指标最大值 ${maxAll.toFixed(4)} ms < 1 ms（kStepMs=1000 ms 的 < 0.1%），与白天 rc.1 复跑（plan 0.0114~0.0134、tick 0.0026~0.0039、insertEvent 0.4809~0.5325、insertRecord 0.4805~0.5800 ms）同量级，结论不变：步进与落库开销远小于 1 s/步`);
     end();
   }
 
-  begin('TC-B05-04', '双算法对比复跑 3 次：路径总长 417 一致、explored 少 74.1%、成功率 100%');
+  begin('TC-B05-04', '双算法对比复跑 3 次（rc.2 基线）：路径总长 417 一致、explored 少 74.1%、成功率 100%');
   {
-    const dir = path.join(root, 'docs/benchmark/复跑-20261228');
+    const dir = path.join(root, 'docs/benchmark/复跑-20261228-rc2');
     const parsed = [1, 2, 3].map((i) => {
       const t = readFileSync(path.join(dir, `对比-run${i}.txt`), 'utf8');
       const rows = [...t.matchAll(/^\| (BFS|A\*) \| 第 \d 次 \| 50\/50 \| 100\.0% \| 417 \| ([\d.]+) /gm)].map((m) => ({ algo: m[1], explored: Number(m[2]) }));
       const sum = t.match(/平均 explored（每任务，3 次合计平均） \| ([\d.]+) \| ([\d.]+) \| A\* 少 74\.1%/);
-      const cost = t.match(/平均 costMs（ms \/ 任务） \| ([\d.]+) \| ([\d.]+) \|/);
-      return { rows: rows.length, bfsExplored: sum?.[1], astarExplored: sum?.[2], costBfs: Number(cost?.[1]), costAstar: Number(cost?.[2]) };
+      const cost = t.match(/平均 costMs（ms \/ 任务） \| ([\d.]+) \| ([\d.]+) \| A\* 为 BFS 的 ([\d.]+) 倍/);
+      const commit = (t.match(/commit：([0-9a-f]+)/) || [])[1] || '';
+      return { rows: rows.length, bfsExplored: sum?.[1], astarExplored: sum?.[2], costBfs: Number(cost?.[1]), costAstar: Number(cost?.[2]), ratio: cost?.[3], commit };
     });
-    check('3 次对比均 6 行结果（BFS/A* 各 3 轮）成功 50/50、路径总长 417', parsed.every((p) => p.rows === 6), JSON.stringify(parsed.map((p) => p.rows)));
-    check('explored：BFS 39.66 / A* 10.26、A* 少 74.1%（3 次一致）', parsed.every((p) => p.bfsExplored === '39.6600' && p.astarExplored === '10.2600'), JSON.stringify(parsed.map((p) => `${p.bfsExplored}/${p.astarExplored}`)));
-    check('平均 costMs BFS 0.0386 / 0.0736 / 0.0390；A* 0.0181 / 0.0676 / 0.0186（每次 A* 都低于 BFS，倍率 0.47 / 0.92 / 0.48 波动）', eq(parsed.map((p) => p.costBfs), [0.0386, 0.0736, 0.039]) && eq(parsed.map((p) => p.costAstar), [0.0181, 0.0676, 0.0186]) && parsed.every((p) => p.costAstar < p.costBfs), JSON.stringify(parsed.map((p) => `${p.costBfs}/${p.costAstar}`)));
-    setActual('3 次复跑（每次 50 任务 × BFS/A* 各 3 轮）：路径总长均 417/417、成功率均 150/150（100%）、explored 均 BFS 39.6600 / A* 10.2600（A* 少 74.1%）；平均 costMs BFS 0.0386 / 0.0736 / 0.0390 ms、A* 0.0181 / 0.0676 / 0.0186 ms（A* 均更低，倍率 0.47× / 0.92× / 0.48×，耗时有宿主负载波动，稳定指标为路径总长与 explored）');
+    check('3 次对比均 6 行结果（BFS/A* 各 3 轮）成功 50/50、路径总长 417，commit 均为 de44f41', parsed.every((p) => p.rows === 6 && p.commit === 'de44f41'), JSON.stringify(parsed.map((p) => [p.rows, p.commit])));
+    check('explored：BFS 39.6600 / A* 10.2600、A* 少 74.1%（3 次一致）', parsed.every((p) => p.bfsExplored === '39.6600' && p.astarExplored === '10.2600'), JSON.stringify(parsed.map((p) => `${p.bfsExplored}/${p.astarExplored}`)));
+    check(`平均 costMs：BFS ${parsed.map((p) => p.costBfs.toFixed(4)).join(' / ')}；A* ${parsed.map((p) => p.costAstar.toFixed(4)).join(' / ')}（每次 A* 都低于 BFS，倍率 ${parsed.map((p) => p.ratio).join('× / ')}× 波动）`, parsed.every((p) => p.costAstar < p.costBfs && p.costBfs < 0.1 && p.costAstar > 0), JSON.stringify(parsed.map((p) => `${p.costBfs}/${p.costAstar}`)));
+    check('3 次成功率均 150/150（100%）、路径总长均 417', parsed.every((p) => p.rows === 6), '3/3 一致');
+    setActual(`3 次复跑（每次 50 任务 × BFS/A* 各 3 轮，commit de44f41）：路径总长均 417/417、成功率均 150/150（100%）、explored 均 BFS 39.6600 / A* 10.2600（A* 少 74.1%），与 12/20 原记录及白天 rc.1 复跑一致；平均 costMs BFS ${parsed.map((p) => p.costBfs.toFixed(4)).join(' / ')} ms、A* ${parsed.map((p) => p.costAstar.toFixed(4)).join(' / ')} ms（A* 均更低，倍率 ${parsed.map((p) => p.ratio).join('× / ')}×，耗时有宿主负载波动，稳定指标为路径总长与 explored）`);
     end();
   }
 
@@ -475,18 +526,18 @@ for (let r = 0; r < mapObj.rows; r += 1) for (let c = 0; c < mapObj.cols; c += 1
   {
     const pkgNow = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
     const scripts = pkgNow.scripts;
-    const filesOk = ['src/server.js', 'scripts/measure-baseline.js', 'scripts/compare-algorithms.js'].every((f) => existsSync(path.join(root, f)));
+    const filesOk = ['src/server.js', 'scripts/measure-baseline.js', 'scripts/compare-algorithms.js', 'scripts/demo-multistop.js'].every((f) => existsSync(path.join(root, f)));
     const srv = readFileSync(path.join(root, 'src/server.js'), 'utf8');
-    const routes = [...srv.matchAll(/app\.(get|post)\('([^']+)'/g)].map((m) => `${m[1].toUpperCase()} ${m[2]}`).filter((x) => x !== 'GET /health' || true);
+    const routes = [...srv.matchAll(/app\.(get|post)\('([^']+)'/g)].map((m) => `${m[1].toUpperCase()} ${m[2]}`);
     const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
     const mds = [...readme.matchAll(/\]\((docs\/[^)#]+)\)/g)].map((m) => m[1]).filter((p) => !p.endsWith('/'));
     const missing = mds.filter((p) => !existsSync(path.join(root, p)));
-    check('npm scripts 含 start/test/sim/compare 且目标文件存在', ['start', 'test', 'sim', 'compare'].every((k) => typeof scripts[k] === 'string') && filesOk, JSON.stringify(scripts));
+    check('npm scripts 含 start/test/sim/compare/demo:multistop 且目标文件存在', ['start', 'test', 'sim', 'compare', 'demo:multistop'].every((k) => typeof scripts[k] === 'string') && filesOk, JSON.stringify(scripts));
     check('server.js 路由 17 条（含 /health、16 条 /api/*）+ /api 兜底 404', routes.length === 17 && routes.includes('GET /health') && routes.includes('POST /api/history/clear'), `count=${routes.length}`);
     check('README 中引用的 docs/ 文档路径全部存在', mds.length >= 15 && missing.length === 0, `links=${mds.length} missing=${missing.length}`);
-    check('README 写明「17 条路由」「配置常量（十二个）」「npm test」「npm run sim」「npm run compare」', ['17 条路由', '配置常量（十二个）', 'npm test', 'npm run sim', 'npm run compare'].every((k) => readme.includes(k)), '五项关键词均在');
-    S(`  scripts=${JSON.stringify(scripts)}; routes=${routes.length}; docLinks=${mds.length}; missing=${missing.join(',') || '无'}`);
-    setActual(`package.json 四个脚本齐全（start/test/sim/compare，目标文件均存在；test 已由 PR #69 限定为 tests/*.test.js）；server.js 17 条路由（含 /health + 16 条 /api/* + /api 兜底 404）；README 引用的 docs/ 路径 ${mds.length} 个全部存在；「17 条路由」「十二个常量」「npm test」「npm run sim」「npm run compare」关键词均一致`);
+    check('README 写明「17 条路由」「配置常量（十二个）」「npm test」「npm run sim」「npm run compare」「npm run demo:multistop」与当前版本号', ['17 条路由', '配置常量（十二个）', 'npm test', 'npm run sim', 'npm run compare', 'npm run demo:multistop'].every((k) => readme.includes(k)) && readme.includes(pkgNow.version), `六项关键词与版本号 ${pkgNow.version} 均在`);
+    S(`  scripts=${JSON.stringify(scripts)}; routes=${routes.length}; docLinks=${mds.length}; missing=${missing.join(',') || '无'}; version=${pkgNow.version}`);
+    setActual(`package.json 五个脚本齐全（start / test / sim / compare / demo:multistop，目标文件均存在；test 已由 PR #69 限定为 tests/*.test.js）；server.js 17 条路由（含 /health + 16 条 /api/* + /api 兜底 404）；README 引用的 docs/ 路径 ${mds.length} 个全部存在；「17 条路由」「十二个常量」「npm test」「npm run sim」「npm run compare」「npm run demo:multistop」与当前版本号 ${pkgNow.version} 均一致`);
     end();
   }
 }
@@ -695,13 +746,14 @@ for (let r = 0; r < mapObj.rows; r += 1) for (let c = 0; c < mapObj.cols; c += 1
   begin('TC-B04-01', '看板页面与静态资源：GET / 200、关键元素与按钮齐全、app.js 可访问');
   {
     const r = await call('GET', '/');
-    const ids = ['line1', 'line2', 'load', 'run', 'step', 'interrupt', 'reset', 'rounds', 'auto', 'algo', 'history-clear', 'map', 'history', 'state', 'msg'];
+    const ids = ['line1', 'line2', 'load', 'load-multi', 'run', 'step', 'interrupt', 'reset', 'rounds', 'auto', 'algo', 'history-clear', 'map', 'history', 'state', 'msg', 'queue-mode'];
     const missing = ids.filter((id) => !r.text.includes(`id="${id}"`));
     const app = await call('GET', '/app.js');
     check('GET / → 200、Content-Type text/html、标题「智慧仓储 · 调度看板」', r.status === 200 && /text\/html/.test(r.ctype) && r.text.includes('智慧仓储 · 调度看板'), `${r.status} ${r.ctype}`);
-    check('15 个关键元素 id 全部存在：line1/line2/load/run/step/interrupt/reset/rounds/auto/algo/history-clear/map/history/state/msg', missing.length === 0, `missing=${missing.join(',') || '无'}`);
+    check('17 个关键元素 id 全部存在：line1/line2/load/load-multi/run/step/interrupt/reset/rounds/auto/algo/history-clear/map/history/state/msg/queue-mode', missing.length === 0, `missing=${missing.join(',') || '无'}`);
+    check('页面含新增提示与图例：「点通道空格可加 / 删动态障碍」、图例「途经站」、按钮「载入多站点」', r.text.includes('点通道空格可加 / 删动态障碍') && r.text.includes('途经站') && r.text.includes('载入多站点'), '三处文案均在');
     check('GET /app.js → 200 且引用 /api/state、/api/history、/api/config', app.status === 200 && app.text.includes("'/api/state'") && app.text.includes("'/api/history'") && app.text.includes("'/api/config'"), `${app.status} len=${app.text.length}`);
-    setActual('GET / 返回 200（text/html），页面含「智慧仓储 · 调度看板」与 15 个关键元素 id（line1、line2、load、run、step、interrupt、reset、rounds、auto、algo、history-clear、map、history、state、msg）齐全；GET /app.js 200，引用 /api/config、/api/state、/api/history');
+    setActual('GET / 返回 200（text/html），页面含「智慧仓储 · 调度看板」与 17 个关键元素 id（line1、line2、load、load-multi、run、step、interrupt、reset、rounds、auto、algo、history-clear、map、history、state、msg、queue-mode）齐全；含「点通道空格可加 / 删动态障碍」提示、图例「途经站」与「载入多站点」按钮；GET /app.js 200，引用 /api/config、/api/state、/api/history');
     end();
   }
 
@@ -761,12 +813,45 @@ for (let r = 0; r < mapObj.rows; r += 1) for (let c = 0; c < mapObj.cols; c += 1
       '自动执行 → /api/auto {rounds}（1~50 前端校验）': appJs.includes("post('/api/auto', { rounds })") && appJs.includes('rounds < 1 || rounds > 50'),
       '算法切换 → /api/config {algorithm}': appJs.includes("post('/api/config', { algorithm: next })"),
       '清空历史先 window.confirm，确认才带 {confirm:true}': appJs.includes('window.confirm(') && appJs.includes("post('/api/history/clear', { confirm: true })"),
+      '载入多站点按钮 → load-sample {sample:"multistop"}': appJs.includes("post('/api/tasks/load-sample', { sample: 'multistop' })"),
+      '再点一次取消 → load-sample {sample:"multistop", cancel:true}': appJs.includes("post('/api/tasks/load-sample', { sample: 'multistop', cancel: true })"),
+      '点地图通道加/删障碍 → /api/obstacles {op:add|remove}': appJs.includes("post('/api/obstacles', { op: existing ? 'remove' : 'add', cell: { r, c } })"),
+      '地图格子带 data-r/data-c、覆盖层 pointer-events="none" 让点击落到格子': appJs.includes('data-r="${r}" data-c="${c}" data-ch="${ch}"') && appJs.includes('<g pointer-events="none">'),
+      '按钮激活态与队列徽标：aria-pressed + 「多站点 ×N」': appJs.includes('aria-pressed') && appJs.includes('多站点 ×') && appJs.includes('badge.hidden = !hasMulti'),
+      '地图按 currentTask 画起点 / 途经站编号 / 终点': appJs.includes('const task = s.currentTask;') && appJs.includes('stops.forEach((p, i) =>') && appJs.includes('const done = i < visited;'),
     };
     const failed = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
-    check('13 项静态核对全部命中', failed.length === 0, `failed=${failed.join(' | ') || '无'}`);
+    check('19 项静态核对全部命中', failed.length === 0, `failed=${failed.join(' | ') || '无'}`);
     const cfg = await call('GET', '/api/config', undefined, { quiet: true });
     check('默认 kRefreshMs=500，与 setInterval(loadAll, refreshMs()) 一致', cfg.json.kRefreshMs === 500, `kRefreshMs=${cfg.json.kRefreshMs}`);
-    setActual('代码走查 src/public/app.js（379 行）+ GET /api/config：轮询间隔取 kRefreshMs（默认 500 ms）执行 setInterval(loadAll, refreshMs())，每次 Promise.all 并行拉 /api/state 与 /api/history，按请求序号丢弃过期响应，失败保留上次数据并提示「数据过期（保留上次数据）」；13 项检查全部命中：载入示例/开始/停止/单步/中断/重置/自动执行（轮数 1~50 前端校验）/算法切换/清空历史（先 window.confirm，确认才发 {confirm:true}）均一一映射到对应 POST 路由');
+    setActual(`代码走查 src/public/app.js（${appJs.split('\n').length} 行）+ GET /api/config：轮询间隔取 kRefreshMs（默认 500 ms）执行 setInterval(loadAll, refreshMs())，每次 Promise.all 并行拉 /api/state 与 /api/history，按请求序号丢弃过期响应，失败保留上次数据并提示「数据过期（保留上次数据）」；19 项检查全部命中：载入示例 / 载入多站点（再次点击取消）/ 开始 / 停止 / 单步 / 中断 / 重置 / 自动执行（轮数 1~50 前端校验）/ 算法切换 / 清空历史（先 window.confirm）/ 点地图加删障碍 / 激活态与徽标 / 按 currentTask 画起终点 均一一映射到对应 POST 路由`);
+    end();
+  }
+
+  begin('TC-B04-04', '快照 currentTask：待命为 null；普通任务 {id,from,to,stops:[]}；多站点任务带 stops 数组；停表/重置后回 null');
+  {
+    await call('POST', '/api/reset', undefined, { quiet: true });
+    const s0 = await getState();
+    await call('POST', '/api/tasks', { id: 'T-001', from: { r: 0, c: 0 }, to: { r: 0, c: 11 }, priority: 'high' }, { quiet: true });
+    await call('POST', '/api/run', undefined, { quiet: true });
+    await step({ quiet: true });
+    const s1 = await getState();
+    await call('POST', '/api/stop', undefined, { quiet: true });
+    const sStop = await getState({ quiet: true });
+    await call('POST', '/api/reset', undefined, { quiet: true });
+    await call('POST', '/api/tasks', { id: 'M-007', from: { r: 0, c: 0 }, stops: [{ r: 9, c: 0 }, { r: 0, c: 11 }], to: { r: 9, c: 11 }, priority: 'high' }, { quiet: true });
+    await call('POST', '/api/run', undefined, { quiet: true });
+    await step({ quiet: true });
+    await step({ quiet: true });
+    const s2 = await getState();
+    await call('POST', '/api/stop', undefined, { quiet: true });
+    await call('POST', '/api/reset', undefined, { quiet: true });
+    const s3 = await getState({ quiet: true });
+    check('待命（空队列）currentTask=null、currentTaskId=null', s0.currentTask === null && s0.currentTaskId === null, JSON.stringify(s0.currentTask));
+    check('普通任务 T-001 运行中：currentTask={id:"T-001", from:{0,0}, to:{0,11}, stops:[]}', eq(s1.currentTask, { id: 'T-001', from: { r: 0, c: 0 }, to: { r: 0, c: 11 }, stops: [] }) && s1.state === 'PLANNING', JSON.stringify(s1.currentTask));
+    check('多站点任务 M-007 EXECUTING：currentTask={id:"M-007", from:{0,0}, to:{9,11}, stops:[(9,0),(0,11)]}（顺序与录入一致）；快照 stops={total:2, visited:0}', eq(s2.currentTask, { id: 'M-007', from: { r: 0, c: 0 }, to: { r: 9, c: 11 }, stops: [{ r: 9, c: 0 }, { r: 0, c: 11 }] }) && s2.state === 'EXECUTING' && eq(s2.stops, { total: 2, visited: 0 }), JSON.stringify(s2.currentTask));
+    check('stop 后、reset 后 currentTask 均回 null（不残留上一任务）', sStop.currentTask === null && s3.currentTask === null && s3.currentTaskId === null, `${JSON.stringify(sStop.currentTask)} / ${JSON.stringify(s3.currentTask)}`);
+    setActual('GET /api/state 的 currentTask 字段：初始待命 null；普通任务 T-001 派发后（PLANNING）{id:"T-001", from:{r:0,c:0}, to:{r:0,c:11}, stops:[]}；多站点 M-007（EXECUTING、停靠前）{id:"M-007", from:{r:0,c:0}, to:{r:9,c:11}, stops:[{r:9,c:0},{r:0,c:11}]}，同刻 stops={total:2,visited:0}；POST /api/stop 后与 POST /api/reset 后均回 null，无残留。看板据此只画当前任务的 1 个起点 / 按序途经站 / 1 个终点');
     end();
   }
 
@@ -940,10 +1025,10 @@ for (let r = 0; r < mapObj.rows; r += 1) for (let c = 0; c < mapObj.cols; c += 1
     ['T-008', 'DONE', 12, 9], ['T-011', 'DONE', 10, 7], ['T-004', 'DONE', 24, 21], ['T-007', 'DONE', 16, 13], ['T-009', 'DONE', 18, 15],
   ];
 
-  begin('DB-01', '/health：{ok:true, name:"warehouse-sim", version:"1.0.0-rc.1", db:"ok"}');
+  begin('DB-01', `/health：{ok:true, name:"warehouse-sim", version:"${pkg.version}", db:"ok"}`);
   {
     const r = await call('GET', '/health');
-    check('返回体与预期逐字段一致', r.status === 200 && eq(r.json, { ok: true, name: 'warehouse-sim', version: '1.0.0-rc.1', db: 'ok' }), JSON.stringify(r.json));
+    check('返回体与预期逐字段一致', r.status === 200 && eq(r.json, { ok: true, name: 'warehouse-sim', version: pkg.version, db: 'ok' }), JSON.stringify(r.json));
     setActual(`HTTP 200 ${JSON.stringify(r.json)}（版本号来自 package.json；db:"ok" 表示写库无失败计数）`);
     end();
   }
@@ -1153,7 +1238,7 @@ for (let r = 0; r < mapObj.rows; r += 1) for (let c = 0; c < mapObj.cols; c += 1
     await step();
     const st2 = await getState({ quiet: true });
     check('库关闭前 state 正常（IDLE、queueSize 0）；关闭后内存入队仍成功：added=["T-AFTER"]、queueSize=1（写库失败被吞掉，不抛给引擎）', s0.state === 'IDLE' && s0.queueSize === 0 && w.status === 200 && eq(w.json.added, ['T-AFTER']) && w.json.queueSize === 1, JSON.stringify({ a: w.json.added, q: w.json.queueSize }));
-    check('/health → {ok:true, name:"warehouse-sim", version:"1.0.0-rc.1", db:"error"}', h.status === 200 && h.json.ok === true && h.json.db === 'error' && h.json.version === '1.0.0-rc.1', JSON.stringify(h.json));
+    check(`/health → {ok:true, name:"warehouse-sim", version:"${pkg.version}", db:"error"}`, h.status === 200 && h.json.ok === true && h.json.db === 'error' && h.json.version === pkg.version, JSON.stringify(h.json));
     check('4 个历史接口全部 500 {ok:false, reason:"DB_ERROR"}', ['history', 'records', 'events', 'clear'].every((k) => fail[k].status === 500 && fail[k].reason === 'DB_ERROR'), JSON.stringify(fail));
     check('/api/state 仍 200 正常（queueSize=1、running=false）；/api/run + /api/step 仿真继续：tick1 → PLANNING、task=T-AFTER', st1.queueSize === 1 && run.status === 200 && st2.tick === 1 && st2.state === 'PLANNING' && st2.currentTaskId === 'T-AFTER', `run=${run.status} tick=${st2.tick} state=${st2.state} task=${st2.currentTaskId}`);
     setActual('关闭数据库连接后：POST /api/tasks 仍 200 入队成功（added=["T-AFTER"]、queueSize=1，写库异常被 persister 捕获计数）；GET /health → db:"error"（其余字段正常）；GET /api/history、/api/history/records、/api/history/events、POST /api/history/clear 均 500 {ok:false, reason:"DB_ERROR"}；GET /api/state 仍 200，POST /api/run + /api/step 继续推进（tick1 → PLANNING，task=T-AFTER），仿真不被拖死');
