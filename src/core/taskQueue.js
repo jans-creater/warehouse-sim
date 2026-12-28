@@ -1,13 +1,17 @@
-// src/core/taskQueue.js — TaskQueue（FR-B-01：任务录入与队列管理）
+// src/core/taskQueue.js — TaskQueue（FR-B-01：任务录入与队列管理；FR-E-02：多站点途经点）
 // 纯逻辑，不碰文件/数据库/时钟；所有业务失败一律用返回值表达，不 throw。
 // 契约见 docs/plan/技术方案蓝图.md §5.2：
-//   - 去重键 from.r,from.c->to.r,to.c（忽略 id 与 priority）
+//   - 去重键 from.r,from.c->to.r,to.c（忽略 id 与 priority）；带途经站时追加 |via:r,c;r,c
 //   - 出队顺序：priority 高优先（high > normal > low），同级按入队序号 seq 先进先出
 //   - 队列内重复：新任务优先级更高 → 提升原任务优先级（upgraded:true），否则忽略
+//   - 可选 stops（FR-E-02）：有序途经点数组，1~MAX_STOPS 个，按顺序经过后再到 to
 import { CONFIG } from './constants.js';
 
 const kPriorities = ['high', 'normal', 'low'];
 const kRank = Object.freeze({ high: 0, normal: 1, low: 2 });
+
+/** 单条任务最多途经站数量（FR-E-02） */
+export const MAX_STOPS = 4;
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -17,18 +21,32 @@ function isInt(value) {
   return Number.isInteger(value);
 }
 
-/** 去重键：from→to */
-export function duplicateKey(from, to) {
-  return `${from.r},${from.c}->${to.r},${to.c}`;
+function isCell(value) {
+  return isPlainObject(value) && isInt(value.r) && isInt(value.c);
+}
+
+function sameCell(a, b) {
+  return a.r === b.r && a.c === b.c;
+}
+
+/** 去重键：from→to；带途经站时追加 |via:r,c;r,c */
+export function duplicateKey(from, to, stops) {
+  const base = `${from.r},${from.c}->${to.r},${to.c}`;
+  if (!Array.isArray(stops) || stops.length === 0) return base;
+  return `${base}|via:${stops.map((p) => `${p.r},${p.c}`).join(';')}`;
 }
 
 function cloneTask(task) {
-  return {
+  const cloned = {
     id: task.id,
     from: { r: task.from.r, c: task.from.c },
     to: { r: task.to.r, c: task.to.c },
     priority: task.priority,
   };
+  if (Array.isArray(task.stops) && task.stops.length > 0) {
+    cloned.stops = task.stops.map((point) => ({ r: point.r, c: point.c }));
+  }
+  return cloned;
 }
 
 export class TaskQueue {
@@ -70,16 +88,35 @@ export class TaskQueue {
     }
 
     if (task.priority !== undefined && !kPriorities.includes(task.priority)) return 'INVALID_TASK';
+
+    if (task.stops !== undefined) {
+      if (!Array.isArray(task.stops)) return 'INVALID_TASK';
+      if (task.stops.length > MAX_STOPS) return 'INVALID_TASK';
+      let prev = task.from;
+      for (const stop of task.stops) {
+        if (!isCell(stop) || stop.r < 0 || stop.c < 0) return 'INVALID_TASK';
+        if (this.rows !== undefined && stop.r >= this.rows) return 'INVALID_TASK';
+        if (this.cols !== undefined && stop.c >= this.cols) return 'INVALID_TASK';
+        if (sameCell(stop, prev)) return 'INVALID_TASK'; // 连续重复的途经站没有意义
+        prev = stop;
+      }
+      // 最后一段：途经站不能就是终点（否则等于提前到达）
+      if (task.stops.length > 0 && sameCell(prev, task.to)) return 'INVALID_TASK';
+    }
     return null;
   }
 
   _normalize(task) {
-    return {
+    const normalized = {
       id: task.id,
       from: { r: task.from.r, c: task.from.c },
       to: { r: task.to.r, c: task.to.c },
       priority: task.priority === undefined ? 'normal' : task.priority,
     };
+    if (Array.isArray(task.stops) && task.stops.length > 0) {
+      normalized.stops = task.stops.map((point) => ({ r: point.r, c: point.c }));
+    }
+    return normalized;
   }
 
   /** 排序后的条目副本（不改内部数组）：高优先在前，同级按 seq 从小到大 */
@@ -99,7 +136,7 @@ export class TaskQueue {
     }
 
     const normalized = this._normalize(task);
-    const key = duplicateKey(normalized.from, normalized.to);
+    const key = duplicateKey(normalized.from, normalized.to, normalized.stops);
 
     const existing = this._entries.find((entry) => entry.key === key);
     if (existing) {

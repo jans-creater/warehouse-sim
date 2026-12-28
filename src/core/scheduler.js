@@ -1,8 +1,11 @@
-// src/core/scheduler.js — Scheduler（状态机本体；FR-B-03）
+// src/core/scheduler.js — Scheduler（状态机本体；FR-B-03；FR-E-02：多站点顺序途经）
 // 契约见 docs/plan/技术方案蓝图.md §4、§5.6：
 //   new Scheduler({queue, map, router, carrier, config, emit, onRecord})
 //   dispatch() / onEvent(event) / tick() / interrupt(reason) / getState()
 // 状态：IDLE 待命 → PLANNING 规划 → EXECUTING 执行 →（AVOIDING 避让）→ DONE 完成 → IDLE
+// 多站点（FR-E-02）：任务可带有序 stops（途经站），规划时按 from → stops[0] → … → to 分段调用 router.plan()
+//   并把各段路径首尾相接成一条完整路径；到每一站停靠（kDwellTicks）后再走下一段；避让重规划时
+//   从当前位置按剩余路点重新分段规划，保证先后顺序不变。
 // 纯逻辑：一次 tick() 只推进一个状态转移；不读时钟、不碰文件/数据库（落库由 SimEngine 的可选 store 负责）。
 // 业务失败一律用返回值/事件/记录表达，不 throw。
 import { CONFIG } from './constants.js';
@@ -55,6 +58,13 @@ export class Scheduler {
     this.dwellLeft = 0;
     this.dwellStarted = false;
     this.dispatchTick = 0;
+    // FR-E-02：waypoints = [...stops, to]；waypointIndex 指向正在前往的路点下标；
+    // segmentEnds 为当前路径中各段终点下标（与 waypoints[waypointIndex..] 一一对应）
+    this.waypoints = [];
+    this.waypointIndex = 0;
+    this.segmentEnds = [];
+    this.stopsTotal = 0;
+    this.stopsVisited = 0;
     this.completedCount = 0;
     this.failedCount = 0;
     this.abortedCount = 0;
@@ -100,10 +110,15 @@ export class Scheduler {
     this.progress = { done: 0, total: 0 };
     this.dwellLeft = 0;
     this.dwellStarted = false;
+    this.waypoints = [];
+    this.waypointIndex = 0;
+    this.segmentEnds = [];
+    this.stopsTotal = 0;
+    this.stopsVisited = 0;
   }
 
   _recordOf(status, reason) {
-    return {
+    const record = {
       taskId: this.currentTask.id,
       status,
       ticks: this.tickCount - this.dispatchTick + 1,
@@ -111,6 +126,97 @@ export class Scheduler {
       waitTicks: this.waitTicks,
       reason,
     };
+    // 带途经站的任务额外带站点计数；普通任务记录结构不变（老用例与台账字段保持兼容）
+    if (this.stopsTotal > 0) {
+      record.stopsTotal = this.stopsTotal;
+      record.stopsVisited = this.stopsVisited;
+    }
+    return record;
+  }
+
+  /**
+   * 多站点分段规划（FR-E-02）：从 start 依次经过 targets 的每一站，各段首尾相接成一条完整路径。
+   * @param {{r:number,c:number}} start
+   * @param {Array<{r:number,c:number}>} targets 有序路点（含最后一站 to）
+   * @returns {{ok:true, path:Array, steps:number, explored:number, costMs:number, segmentEnds:number[]}
+   *          | {ok:false, reason:string, failedAt:number}}
+   */
+  _planRoute(start, targets) {
+    const path = [{ r: start.r, c: start.c }];
+    const segmentEnds = [];
+    let steps = 0;
+    let explored = 0;
+    let costMs = 0;
+    let cursor = { r: start.r, c: start.c };
+
+    for (let i = 0; i < targets.length; i += 1) {
+      const target = targets[i];
+      const result = this.router.plan(cursor, target, { algorithm: this.algorithm });
+      if (!result.ok) {
+        return { ok: false, reason: result.reason, failedAt: i };
+      }
+      for (let k = 1; k < result.path.length; k += 1) {
+        path.push({ r: result.path[k].r, c: result.path[k].c });
+      }
+      segmentEnds.push(path.length - 1);
+      steps += result.steps;
+      explored += result.explored ?? 0;
+      costMs += result.costMs ?? 0;
+      cursor = { r: target.r, c: target.c };
+    }
+
+    return { ok: true, path, steps, explored, costMs: Number(costMs.toFixed(4)), segmentEnds };
+  }
+
+  /**
+   * 结算"已到达的路点"：小车当前路径下标越过某段终点即视为到达该路点。
+   * 到达途经站时发 STOP_ARRIVED 并返回 true（由调用方决定停靠/继续）。
+   */
+  _consumeArrivals() {
+    let arrivedStop = false;
+    const index = this.carrier.reportState().index;
+    while (this.segmentEnds.length > 0 && index >= this.segmentEnds[0]) {
+      this.segmentEnds.shift();
+      const waypointIndex = this.waypointIndex;
+      this.waypointIndex += 1;
+      if (waypointIndex < this.stopsTotal) {
+        const point = this.waypoints[waypointIndex];
+        this.stopsVisited += 1;
+        arrivedStop = true;
+        this._emit('STOP_ARRIVED', {
+          taskId: this.currentTask.id,
+          message: `到达途经站 ${this.stopsVisited}/${this.stopsTotal}：(${point.r},${point.c})`,
+        });
+      }
+    }
+    return arrivedStop;
+  }
+
+  /** 途经站停靠（与终点停靠共用 kDwellTicks；为 0 则到站即继续） */
+  _startStopDwell() {
+    const dwell = Number.isFinite(this.config.kDwellTicks) ? this.config.kDwellTicks : 0;
+    if (dwell <= 0) return;
+    const point = this.waypoints[this.waypointIndex - 1];
+    this.dwellStarted = true;
+    this.dwellLeft = dwell;
+    this._emit('DWELL', {
+      taskId: this.currentTask.id,
+      message: `到达途经站 ${this.stopsVisited}/${this.stopsTotal} (${point.r},${point.c})，停靠 ${dwell} tick`,
+    });
+  }
+
+  /** 停靠结束：还有后续路点则继续执行，否则任务完成 */
+  _finishDwell() {
+    this.dwellStarted = false;
+    this.dwellLeft = 0;
+    if (this.segmentEnds.length > 0) {
+      this._emit('STOP_DEPARTED', {
+        taskId: this.currentTask.id,
+        message: `离开途经站 ${this.stopsVisited}/${this.stopsTotal}，前往下一站`,
+      });
+      return;
+    }
+    this._finishDone();
   }
 
   _failTask(code, message) {
@@ -163,47 +269,69 @@ export class Scheduler {
     this.dwellLeft = 0;
     this.dwellStarted = false;
     this.dispatchTick = this.tickCount;
+    const stops = Array.isArray(task.stops) ? task.stops.map((point) => ({ r: point.r, c: point.c })) : [];
+    this.waypoints = [...stops, { r: task.to.r, c: task.to.c }];
+    this.waypointIndex = 0;
+    this.segmentEnds = [];
+    this.stopsTotal = stops.length;
+    this.stopsVisited = 0;
     this._emit('DISPATCHED', {
       taskId: task.id,
-      message: `派发任务 ${task.id}：(${task.from.r},${task.from.c}) → (${task.to.r},${task.to.c})`,
+      message:
+        stops.length > 0
+          ? `派发任务 ${task.id}：(${task.from.r},${task.from.c}) → (${task.to.r},${task.to.c})，途经 ${stops.length} 站：${stops
+              .map((point) => `(${point.r},${point.c})`)
+              .join('→')}`
+          : `派发任务 ${task.id}：(${task.from.r},${task.from.c}) → (${task.to.r},${task.to.c})`,
     });
     return { ...task, from: { ...task.from }, to: { ...task.to } };
   }
 
   _tickPlanning() {
     const task = this.currentTask;
-    const result = this.router.plan(task.from, task.to, { algorithm: this.algorithm });
-    if (!result.ok) {
-      this._failTask(result.reason, `规划失败：${result.reason}`);
+    const route = this._planRoute(task.from, this.waypoints);
+    if (!route.ok) {
+      this._failTask(route.reason, `规划失败：${route.reason}`);
       return;
     }
-    const assigned = this.carrier.assign(result.path);
+    const assigned = this.carrier.assign(route.path);
     if (!assigned.ok) {
       this._failTask(assigned.reason ?? 'NO_PATH', `规划失败：${assigned.reason}`);
       return;
     }
-    this.path = result.path.map((point) => ({ r: point.r, c: point.c }));
+    this.path = route.path.map((point) => ({ r: point.r, c: point.c }));
+    this.segmentEnds = route.segmentEnds.slice();
+    this.waypointIndex = 0;
     this.progress = { done: 1, total: this.path.length };
     this.state = 'EXECUTING';
     this._emit('PLAN_OK', {
       taskId: task.id,
-      message: `规划成功：${result.steps} 步 / ${this.path.length} 个路径点（${this.algorithm}）`,
+      message: `规划成功：${route.steps} 步 / ${this.path.length} 个路径点（${this.algorithm}${
+        this.stopsTotal > 0 ? `，途经 ${this.stopsTotal} 站` : ''
+      }）`,
     });
   }
 
   _tickExecuting() {
     const task = this.currentTask;
 
-    // 停靠中：每 tick 减 1，减到 0 转 DONE
+    // 停靠中：每 tick 减 1；途经站停靠结束继续执行，终点停靠结束转 DONE
     if (this.dwellStarted) {
       this.dwellLeft -= 1;
-      if (this.dwellLeft <= 0) this._finishDone();
+      if (this.dwellLeft <= 0) this._finishDwell();
       return;
     }
 
-    // 已到终点（含原地任务：done=total=1）但还没开始停靠
-    if (this.progress.done >= this.progress.total) {
+    // 先结算已在脚下的路点（原地任务 / 零步段 / 避让重规划后起点即当前站）
+    const arrivedAtStart = this._consumeArrivals();
+
+    // 所有路点都已到达（不含途经站的普通任务即"已到终点"）
+    if (this.segmentEnds.length === 0) {
       this._startDwellOrFinish();
+      return;
+    }
+    if (arrivedAtStart) {
+      this._startStopDwell();
       return;
     }
 
@@ -232,8 +360,11 @@ export class Scheduler {
     this.progress = { done: moved.done, total: moved.total };
     this._emit('MOVED', { taskId: task.id, message: `移动到 (${moved.pos.r},${moved.pos.c})` });
 
-    if (this.progress.done >= this.progress.total) {
+    const arrivedAtStop = this._consumeArrivals();
+    if (this.segmentEnds.length === 0) {
       this._startDwellOrFinish();
+    } else if (arrivedAtStop) {
+      this._startStopDwell();
     }
   }
 
@@ -241,22 +372,25 @@ export class Scheduler {
     const task = this.currentTask;
     this.waitTicks += 1;
     const pos = this.carrier.reportState().pos;
-    const result = this.router.plan(pos, task.to, { algorithm: this.algorithm });
-    if (!result.ok) {
-      this._failTask(result.reason, `重规划失败：${result.reason}`);
+    // 从当前位置出发，按"尚未到达的路点"重新分段规划（途经站顺序不变）
+    const targets = this.waypoints.slice(this.waypointIndex);
+    const route = this._planRoute(pos, targets);
+    if (!route.ok) {
+      this._failTask(route.reason, `重规划失败：${route.reason}`);
       return;
     }
-    const assigned = this.carrier.assign(result.path);
+    const assigned = this.carrier.assign(route.path);
     if (!assigned.ok) {
       this._failTask(assigned.reason ?? 'NO_PATH', `重规划失败：${assigned.reason}`);
       return;
     }
-    this.path = result.path.map((point) => ({ r: point.r, c: point.c }));
+    this.path = route.path.map((point) => ({ r: point.r, c: point.c }));
+    this.segmentEnds = route.segmentEnds.slice();
     this.progress = { done: 1, total: this.path.length };
     this.state = 'EXECUTING';
     this._emit('REPLANNED', {
       taskId: task.id,
-      message: `重规划成功：${result.steps} 步 / ${this.path.length} 个路径点`,
+      message: `重规划成功：${route.steps} 步 / ${this.path.length} 个路径点`,
     });
     this._emit('YIELD_END', { taskId: task.id, message: '避让结束，恢复执行' });
   }
@@ -329,6 +463,8 @@ export class Scheduler {
       abortedCount: this.abortedCount,
       lastError: this.lastError ? { ...this.lastError } : null,
       waitTicks: this.waitTicks,
+      // FR-E-02：途经站进度（普通任务 total=0）
+      stops: { total: this.stopsTotal, visited: this.stopsVisited },
     };
   }
 }

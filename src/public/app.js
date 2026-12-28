@@ -116,7 +116,8 @@ function renderStatus() {
 
   // 第 1、2 行严格由快照字段直接拼出，不在页面二次推算
   $('line1').textContent = `当前任务：${s.currentTaskId ?? '—'} ｜ 状态：${s.stateLabel}`;
-  $('line2').textContent = `进度：${s.progress.done}/${s.progress.total} 个路径点 ｜ 累计完成：${s.completedCount}`;
+  const stopTip = s.stops && s.stops.total > 0 ? ` ｜ 途经站：${s.stops.visited}/${s.stops.total}` : '';
+  $('line2').textContent = `进度：${s.progress.done}/${s.progress.total} 个路径点${stopTip} ｜ 累计完成：${s.completedCount}`;
 
   $('task').textContent = s.currentTaskId ?? '—';
   $('state').textContent = s.stateLabel;
@@ -127,7 +128,9 @@ function renderStatus() {
   $('steps').textContent = `路径点　${s.progress.done} / ${total}`;
   $('progress').textContent = `${percent}%`;
   $('bar').value = percent;
-  $('route').textContent = s.path.length > 0 ? `${coord(s.path[0])} → ${coord(s.path[s.path.length - 1])}` : '暂无任务';
+  const routeText = s.path.length > 0 ? `${coord(s.path[0])} → ${coord(s.path[s.path.length - 1])}` : '暂无任务';
+  const stopsText = s.stops && s.stops.total > 0 ? ` ｜ 途经 ${s.stops.visited}/${s.stops.total} 站` : '';
+  $('route').textContent = `${routeText}${stopsText}`;
 
   const active = ['PLANNING', 'EXECUTING', 'AVOIDING'].includes(s.state);
   $('done').textContent = s.completedCount;
@@ -216,10 +219,10 @@ function renderQueue() {
   const s = view.snapshot;
   if (!s) return;
   const rowsHtml = s.queue
-    .map(
-      (t, i) =>
-        `<tr><td>${i + 1}. ${esc(t.id)}</td><td>${coord(t.from)}</td><td>${coord(t.to)}</td><td><span class="tag ${esc(t.priority)}">${PRIORITY_TEXT[t.priority] || esc(t.priority)}</span></td></tr>`,
-    )
+    .map((t, i) => {
+      const via = Array.isArray(t.stops) && t.stops.length > 0 ? `<small>经 ${t.stops.map(coord).join('→')}</small>` : '';
+      return `<tr><td>${i + 1}. ${esc(t.id)}</td><td>${coord(t.from)}</td><td>${coord(t.to)}${via}</td><td><span class="tag ${esc(t.priority)}">${PRIORITY_TEXT[t.priority] || esc(t.priority)}</span></td></tr>`;
+    })
     .join('');
   $('rows').innerHTML = rowsHtml || '<tr><td colspan="4">暂无排队任务</td></tr>';
 }
