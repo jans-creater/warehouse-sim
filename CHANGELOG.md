@@ -10,6 +10,7 @@
 - **看板「↧ 载入多站点」按钮**：`POST /api/tasks/load-sample` 新增可选请求体 `{sample:"multistop"}`（缺省仍为 12 条普通示例），载入 `data/tasks/sample-multistop.json` 的 3 条带 2~4 个途经站的示例任务；非法 `sample` 返回 `400 INVALID_SAMPLE`。队列显示「经 (9,0)→(0,11)」等途经站标记，运行后顶部状态行显示「途经站：已到/总数」。
 - **看板点地图通道空格加 / 删动态障碍**：页面把点击映射到既有 `POST /api/obstacles {op:"add"|"remove", cell}`（再点一次已放障碍的格子即移除）；货架 / 起终点 / 小车所在格给出提示不发送；运行中在前方加障碍可看到「避让（`AVOIDING`）→ `REPLANNED` 重规划 → 完成」。
 - `tests/multistop.test.js` 既有 HTTP 用例补充 `load-sample {sample:"multistop"}` 与非法 `sample` 断言（仍 16 例；全量 `npm test` 113/113 不变）。
+- **「载入多站点」可取消（再点一次切换）**：`POST /api/tasks/load-sample {sample:"multistop", cancel:true}` 移除队列中未派发的多站点（带 `stops`）任务并返回 `{canceled:true, removed:[id…], queueSize}`；看板按钮在已载入时再点一次即取消载入，队列清空后按钮恢复普通样式、徽标消失。
 
 ### Changed（看板显示）
 - **工具栏分组排版**：操作按钮 / 执行轮数 / 路径算法分为三组，组内不拆开、窄屏整组换行（修复「路径算法」标签与 BFS 按钮分处两行）。

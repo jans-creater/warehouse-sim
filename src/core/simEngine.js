@@ -181,6 +181,16 @@ export class SimEngine {
     return { ok: true, ...this.enqueue(this.sampleTasks) };
   }
 
+  /**
+   * 取消已载入、尚未派发的多站点任务（带 stops 的队列表项）。
+   * 运行中的当前任务不在此列（由调度器持有）。
+   * @returns {{removed:string[], queueSize:number}}
+   */
+  cancelMultistopTasks() {
+    const removed = this.queue.removeWhere((task) => Array.isArray(task.stops) && task.stops.length > 0);
+    return { removed: removed.map((task) => task.id), queueSize: this.queue.size() };
+  }
+
   // ---------- 运行控制 ----------
 
   isRunning() {

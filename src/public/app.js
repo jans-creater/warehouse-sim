@@ -330,10 +330,21 @@ $('load').onclick = () =>
 
 $('load-multi').onclick = () =>
   act(async () => {
+    const snap = view.snapshot;
+    const queuedMulti = snap ? snap.queue.filter((t) => Array.isArray(t.stops) && t.stops.length > 0).length : 0;
+    const runningMulti = !!(snap && snap.currentTask && Array.isArray(snap.currentTask.stops) && snap.currentTask.stops.length > 0);
+    if (queuedMulti > 0) {
+      const res = await post('/api/tasks/load-sample', { sample: 'multistop', cancel: true });
+      return resultMessage(
+        res,
+        (r) => `已取消载入多站点：移除 ${r.removed.length} 条（${r.removed.join('、')}），队列 ${r.queueSize} 条`,
+      );
+    }
+    if (runningMulti) return { message: '当前任务正带着途经站执行中，无法取消；可等它完成或点「重置」', error: true };
     const res = await post('/api/tasks/load-sample', { sample: 'multistop' });
     return resultMessage(
       res,
-      (r) => `已载入多站点示例：受理 ${r.added.length} 条，重复 ${r.duplicates.length} 条，拒绝 ${r.rejected.length} 条，队列 ${r.queueSize} 条（队列中带「经 …」标记）`,
+      (r) => `已载入多站点示例：受理 ${r.added.length} 条，重复 ${r.duplicates.length} 条，拒绝 ${r.rejected.length} 条，队列 ${r.queueSize} 条（再点一次可取消载入）`,
     );
   });
 

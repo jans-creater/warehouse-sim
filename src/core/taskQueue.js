@@ -163,6 +163,19 @@ export class TaskQueue {
     return cloneTask(head.task);
   }
 
+  /** 按条件移除队列中尚未派发的任务（返回被移除任务的副本数组，保持原顺序） */
+  removeWhere(predicate) {
+    const removed = [];
+    this._entries = this._entries.filter((entry) => {
+      if (predicate(entry.task)) {
+        removed.push(cloneTask(entry.task));
+        return false;
+      }
+      return true;
+    });
+    return removed;
+  }
+
   /** 看队首但不取出；空队列返回 null */
   peek() {
     const head = this._sortedEntries()[0];
