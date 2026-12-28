@@ -129,6 +129,10 @@ export function createApp({ dbPath = CONFIG.kDbPath, config = CONFIG, mapObj, sa
     const body = req.body ?? {};
     const sample = body.sample ?? 'default';
     if (sample === 'multistop') {
+      if (body.cancel === true) {
+        const result = engine.cancelMultistopTasks();
+        return ok(res, { sample: 'multistop', canceled: true, ...result });
+      }
       if (!Array.isArray(multiSamples) || multiSamples.length === 0) {
         return fail(res, 500, 'SAMPLE_MISSING', '多站点示例任务文件未加载');
       }

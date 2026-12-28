@@ -487,6 +487,19 @@ test('POST /api/tasks：带 stops 的任务被受理，/api/state 的队列与 s
     assert.equal(badSample.status, 400);
     assert.equal(badSample.body.reason, 'INVALID_SAMPLE');
     assert.equal((await get('/api/state')).queueSize, sampleMulti.length);
+
+    // 再点一次「载入多站点」= 取消：{ sample: 'multistop', cancel: true } 移除未派发的多站点任务
+    const cancel = await post('/api/tasks/load-sample', { sample: 'multistop', cancel: true });
+    assert.equal(cancel.status, 200);
+    assert.equal(cancel.body.canceled, true);
+    assert.equal(cancel.body.removed.length, sampleMulti.length);
+    assert.equal(cancel.body.queueSize, 0);
+    const afterCancel = await get('/api/state');
+    assert.equal(afterCancel.queueSize, 0);
+    // 重复取消幂等：移除 0 条，不报错
+    const cancelAgain = await post('/api/tasks/load-sample', { sample: 'multistop', cancel: true });
+    assert.equal(cancelAgain.status, 200);
+    assert.equal(cancelAgain.body.removed.length, 0);
   } finally {
     if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
