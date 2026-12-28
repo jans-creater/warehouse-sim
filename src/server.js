@@ -24,6 +24,7 @@ const kRoot = path.resolve(kHere, '..');
 const kPublicDir = path.join(kHere, 'public');
 const kMapPath = path.join(kRoot, 'data', 'maps', 'default.json');
 const kSamplePath = path.join(kRoot, 'data', 'tasks', 'sample-tasks.json');
+const kMultiSamplePath = path.join(kRoot, 'data', 'tasks', 'sample-multistop.json');
 const pkg = JSON.parse(readFileSync(path.join(kRoot, 'package.json'), 'utf8'));
 
 const kRecordStatuses = Object.freeze(['DONE', 'FAILED', 'ABORTED']);
@@ -51,11 +52,13 @@ function parseUint(value) {
  * @param {object} [options.config] 常量（默认 CONFIG）
  * @param {object} [options.mapObj] 地图对象（默认读 data/maps/default.json）
  * @param {Array<object>} [options.sampleTasks] 示例任务（默认读 data/tasks/sample-tasks.json）
+ * @param {Array<object>} [options.multistopTasks] 多站点示例任务（默认读 data/tasks/sample-multistop.json）
  * @returns {import('express').Express} app（app.locals 上挂了 engine / db / store / close）
  */
-export function createApp({ dbPath = CONFIG.kDbPath, config = CONFIG, mapObj, sampleTasks } = {}) {
+export function createApp({ dbPath = CONFIG.kDbPath, config = CONFIG, mapObj, sampleTasks, multistopTasks } = {}) {
   const mapData = mapObj ?? JSON.parse(readFileSync(kMapPath, 'utf8'));
   const samples = sampleTasks ?? JSON.parse(readFileSync(kSamplePath, 'utf8'));
+  const multiSamples = multistopTasks ?? JSON.parse(readFileSync(kMultiSamplePath, 'utf8'));
 
   // 启动顺序：openDb → createPersister → SimEngine({store})；openDb 失败直接抛出（启动即退出，不带坏库跑）
   const db = openDb(dbPath);
@@ -121,8 +124,17 @@ export function createApp({ dbPath = CONFIG.kDbPath, config = CONFIG, mapObj, sa
     return ok(res, result);
   });
 
-  // ---------- 5. 载入示例任务 ----------
+  // ---------- 5. 载入示例任务（可选 body.sample: 'default' 普通示例 | 'multistop' 多站点示例） ----------
   app.post('/api/tasks/load-sample', (req, res) => {
+    const body = req.body ?? {};
+    const sample = body.sample ?? 'default';
+    if (sample === 'multistop') {
+      if (!Array.isArray(multiSamples) || multiSamples.length === 0) {
+        return fail(res, 500, 'SAMPLE_MISSING', '多站点示例任务文件未加载');
+      }
+      return ok(res, { sample: 'multistop', ...engine.enqueue(multiSamples) });
+    }
+    if (sample !== 'default') return fail(res, 400, 'INVALID_SAMPLE', "sample 只能是 'default' 或 'multistop'");
     const result = engine.loadSampleTasks();
     if (!result.ok) return fail(res, 500, 'SAMPLE_MISSING', '示例任务文件未加载');
     return res.json(result);

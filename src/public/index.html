@@ -17,6 +17,7 @@ article{display:grid;grid-template-columns:1.48fr 1fr;gap:18px}section{padding:2
 h2{font-size:17px;margin:0}h2:before{content:"";display:inline-block;width:4px;height:16px;background:#147e77;border-radius:3px;vertical-align:-2px;margin-right:9px}
 h3{font-size:14px;margin:0 0 10px;color:#2a3f5c}
 #map{display:block;width:100%;height:clamp(380px,55vh,610px);margin:14px auto}
+#map g[data-ch="."]{cursor:pointer}#map g[data-ch="."]:hover>rect{fill:#eaf3ff;stroke:#7ea8e8}
 footer{justify-content:center;flex-wrap:wrap;gap:18px}i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:3px;vertical-align:-1px}
 aside{display:flex;flex-direction:column;gap:16px;min-width:0}
 #state,.tag{font-size:12px;padding:4px 10px;border-radius:6px;background:#def7ef;color:#007461}
@@ -46,6 +47,7 @@ table{width:100%;border-collapse:collapse;text-align:center;font:14px monospace}
 </section>
 <nav>
   <button id="load" data-testid="load">↧　载入示例</button>
+  <button id="load-multi" data-testid="load-multi" title="载入 3 条带途经站（2~4 站）的多站点示例任务">↧　载入多站点</button>
   <button id="run" data-testid="run">▶　开始</button>
   <button id="step" data-testid="step">⏭　单步</button>
   <button id="interrupt" data-testid="interrupt">⚠　中断</button>
@@ -56,7 +58,7 @@ table{width:100%;border-collapse:collapse;text-align:center;font:14px monospace}
   <small class="push">路径算法</small><button id="algo" data-testid="algo" title="切换 BFS / A*"></button>
 </nav>
 <article>
-<section><div class="row"><h2>仓库地图</h2><small>12 × 10</small><small class="push" id="pos"></small></div>
+<section><div class="row" style="flex-wrap:wrap"><h2>仓库地图</h2><small>12 × 10</small><small>点通道空格可加 / 删动态障碍</small><small class="push" id="pos"></small></div>
 <svg id="map" data-testid="map" viewBox="0 0 624 528" role="img" aria-label="仓库栅格、货架和小车路线"></svg>
 <footer><span><i style="background:#235edf"></i>小车</span><span><i style="background:#90a3ba"></i>货架</span><span><i style="background:#039982;border-radius:50%"></i>起点</span><span><i style="background:#ee9033;transform:rotate(45deg)"></i>终点</span><span><i style="width:19px;height:6px;border-top:3px dashed #3475ed"></i>规划路径</span><span><i style="background:#e2563f;border-radius:50%"></i>动态障碍</span></footer></section>
 <aside><section><div class="row"><h2 id="caption">当前任务</h2><span class="push" id="state" data-testid="state">待命</span></div>
