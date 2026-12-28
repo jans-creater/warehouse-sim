@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test",
+    "test": "node --test \"tests/*.test.js\"",
     "sim": "node scripts/measure-baseline.js",
     "compare": "node scripts/compare-algorithms.js"
   },
