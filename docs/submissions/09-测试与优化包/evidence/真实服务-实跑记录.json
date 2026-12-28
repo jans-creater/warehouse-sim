@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "node": "v22.23.4",
   "platform": "win32 node",
-  "runStartedAt": "2026-12-28T10:45:17.121Z",
-  "wallSeconds": 168.09,
+  "runStartedAt": "2026-12-28T15:53:47.424Z",
+  "wallSeconds": 168.23,
   "finalTick": 167,
   "stopReason": "QUEUE_EMPTY",
   "completedCount": 10,
@@ -29,7 +29,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:45:32.120Z"
+      "createdAt": "2026-12-28T15:54:02.237Z"
     },
     {
       "id": 2,
@@ -41,7 +41,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:45:57.277Z"
+      "createdAt": "2026-12-28T15:54:27.426Z"
     },
     {
       "id": 3,
@@ -53,7 +53,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:46:11.377Z"
+      "createdAt": "2026-12-28T15:54:41.493Z"
     },
     {
       "id": 4,
@@ -65,7 +65,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:46:27.477Z"
+      "createdAt": "2026-12-28T15:54:57.615Z"
     },
     {
       "id": 5,
@@ -77,7 +77,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:46:38.527Z"
+      "createdAt": "2026-12-28T15:55:08.697Z"
     },
     {
       "id": 6,
@@ -89,7 +89,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:46:51.620Z"
+      "createdAt": "2026-12-28T15:55:21.764Z"
     },
     {
       "id": 7,
@@ -101,7 +101,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:47:02.700Z"
+      "createdAt": "2026-12-28T15:55:32.878Z"
     },
     {
       "id": 8,
@@ -113,7 +113,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:47:27.879Z"
+      "createdAt": "2026-12-28T15:55:58.129Z"
     },
     {
       "id": 9,
@@ -125,7 +125,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:47:44.963Z"
+      "createdAt": "2026-12-28T15:56:15.265Z"
     },
     {
       "id": 10,
@@ -137,7 +137,7 @@
       "waitTicks": 0,
       "reason": null,
       "algorithm": "bfs",
-      "createdAt": "2026-12-28T10:48:04.103Z"
+      "createdAt": "2026-12-28T15:56:34.420Z"
     }
   ],
   "eventCounts": {
@@ -169,7 +169,7 @@
       "lastEvent": "RUN_STARTED:开始运行（手动，算法 bfs）"
     },
     {
-      "elapsedS": 1.04,
+      "elapsedS": 0.79,
       "tick": 1,
       "running": true,
       "state": "PLANNING",
@@ -182,7 +182,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-001：(0,0) → (0,11)"
     },
     {
-      "elapsedS": 2.08,
+      "elapsedS": 1.82,
       "tick": 2,
       "running": true,
       "state": "EXECUTING",
@@ -195,7 +195,7 @@
       "lastEvent": "PLAN_OK:规划成功：11 步 / 12 个路径点（bfs）"
     },
     {
-      "elapsedS": 3.11,
+      "elapsedS": 2.87,
       "tick": 3,
       "running": true,
       "state": "EXECUTING",
@@ -208,7 +208,7 @@
       "lastEvent": "MOVED:移动到 (0,1)"
     },
     {
-      "elapsedS": 4.14,
+      "elapsedS": 3.91,
       "tick": 4,
       "running": true,
       "state": "EXECUTING",
@@ -221,7 +221,7 @@
       "lastEvent": "MOVED:移动到 (0,2)"
     },
     {
-      "elapsedS": 5.17,
+      "elapsedS": 4.94,
       "tick": 5,
       "running": true,
       "state": "EXECUTING",
@@ -234,7 +234,7 @@
       "lastEvent": "MOVED:移动到 (0,3)"
     },
     {
-      "elapsedS": 5.95,
+      "elapsedS": 5.99,
       "tick": 6,
       "running": true,
       "state": "EXECUTING",
@@ -247,7 +247,7 @@
       "lastEvent": "MOVED:移动到 (0,4)"
     },
     {
-      "elapsedS": 6.99,
+      "elapsedS": 6.77,
       "tick": 7,
       "running": true,
       "state": "EXECUTING",
@@ -260,7 +260,7 @@
       "lastEvent": "MOVED:移动到 (0,5)"
     },
     {
-      "elapsedS": 8.15,
+      "elapsedS": 7.78,
       "tick": 8,
       "running": true,
       "state": "EXECUTING",
@@ -273,7 +273,7 @@
       "lastEvent": "MOVED:移动到 (0,6)"
     },
     {
-      "elapsedS": 9.21,
+      "elapsedS": 8.82,
       "tick": 9,
       "running": true,
       "state": "EXECUTING",
@@ -286,7 +286,7 @@
       "lastEvent": "MOVED:移动到 (0,7)"
     },
     {
-      "elapsedS": 9.98,
+      "elapsedS": 9.86,
       "tick": 10,
       "running": true,
       "state": "EXECUTING",
@@ -299,7 +299,7 @@
       "lastEvent": "MOVED:移动到 (0,8)"
     },
     {
-      "elapsedS": 11.02,
+      "elapsedS": 10.9,
       "tick": 11,
       "running": true,
       "state": "EXECUTING",
@@ -312,7 +312,7 @@
       "lastEvent": "MOVED:移动到 (0,9)"
     },
     {
-      "elapsedS": 12.04,
+      "elapsedS": 11.93,
       "tick": 12,
       "running": true,
       "state": "EXECUTING",
@@ -325,7 +325,7 @@
       "lastEvent": "MOVED:移动到 (0,10)"
     },
     {
-      "elapsedS": 13.09,
+      "elapsedS": 12.97,
       "tick": 13,
       "running": true,
       "state": "EXECUTING",
@@ -338,7 +338,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 14.12,
+      "elapsedS": 14.01,
       "tick": 14,
       "running": true,
       "state": "EXECUTING",
@@ -351,7 +351,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 15.16,
+      "elapsedS": 14.81,
       "tick": 15,
       "running": true,
       "state": "DONE",
@@ -364,7 +364,7 @@
       "lastEvent": "TASK_DONE:任务 T-001 完成，用时 15 tick"
     },
     {
-      "elapsedS": 16.19,
+      "elapsedS": 15.84,
       "tick": 16,
       "running": true,
       "state": "IDLE",
@@ -377,7 +377,7 @@
       "lastEvent": "TASK_DONE:任务 T-001 完成，用时 15 tick"
     },
     {
-      "elapsedS": 17.23,
+      "elapsedS": 16.88,
       "tick": 17,
       "running": true,
       "state": "PLANNING",
@@ -390,7 +390,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-003：(0,0) → (9,11)"
     },
     {
-      "elapsedS": 18.02,
+      "elapsedS": 17.93,
       "tick": 18,
       "running": true,
       "state": "EXECUTING",
@@ -403,7 +403,7 @@
       "lastEvent": "PLAN_OK:规划成功：20 步 / 21 个路径点（bfs）"
     },
     {
-      "elapsedS": 19.05,
+      "elapsedS": 18.97,
       "tick": 19,
       "running": true,
       "state": "EXECUTING",
@@ -416,7 +416,7 @@
       "lastEvent": "MOVED:移动到 (0,1)"
     },
     {
-      "elapsedS": 20.09,
+      "elapsedS": 20.01,
       "tick": 20,
       "running": true,
       "state": "EXECUTING",
@@ -429,7 +429,7 @@
       "lastEvent": "MOVED:移动到 (0,2)"
     },
     {
-      "elapsedS": 21.12,
+      "elapsedS": 21.06,
       "tick": 21,
       "running": true,
       "state": "EXECUTING",
@@ -442,7 +442,7 @@
       "lastEvent": "MOVED:移动到 (0,3)"
     },
     {
-      "elapsedS": 22.16,
+      "elapsedS": 22.08,
       "tick": 22,
       "running": true,
       "state": "EXECUTING",
@@ -455,7 +455,7 @@
       "lastEvent": "MOVED:移动到 (0,4)"
     },
     {
-      "elapsedS": 23.2,
+      "elapsedS": 23.1,
       "tick": 23,
       "running": true,
       "state": "EXECUTING",
@@ -468,7 +468,7 @@
       "lastEvent": "MOVED:移动到 (0,5)"
     },
     {
-      "elapsedS": 24.24,
+      "elapsedS": 24.13,
       "tick": 24,
       "running": true,
       "state": "EXECUTING",
@@ -481,7 +481,7 @@
       "lastEvent": "MOVED:移动到 (0,6)"
     },
     {
-      "elapsedS": 25.28,
+      "elapsedS": 24.91,
       "tick": 25,
       "running": true,
       "state": "EXECUTING",
@@ -494,7 +494,7 @@
       "lastEvent": "MOVED:移动到 (0,7)"
     },
     {
-      "elapsedS": 26.31,
+      "elapsedS": 25.95,
       "tick": 26,
       "running": true,
       "state": "EXECUTING",
@@ -507,7 +507,7 @@
       "lastEvent": "MOVED:移动到 (0,8)"
     },
     {
-      "elapsedS": 27.07,
+      "elapsedS": 26.97,
       "tick": 27,
       "running": true,
       "state": "EXECUTING",
@@ -520,7 +520,7 @@
       "lastEvent": "MOVED:移动到 (0,9)"
     },
     {
-      "elapsedS": 28.12,
+      "elapsedS": 28.03,
       "tick": 28,
       "running": true,
       "state": "EXECUTING",
@@ -533,7 +533,7 @@
       "lastEvent": "MOVED:移动到 (0,10)"
     },
     {
-      "elapsedS": 29.15,
+      "elapsedS": 29.09,
       "tick": 29,
       "running": true,
       "state": "EXECUTING",
@@ -546,7 +546,7 @@
       "lastEvent": "MOVED:移动到 (0,11)"
     },
     {
-      "elapsedS": 30.2,
+      "elapsedS": 30.12,
       "tick": 30,
       "running": true,
       "state": "EXECUTING",
@@ -559,7 +559,7 @@
       "lastEvent": "MOVED:移动到 (1,11)"
     },
     {
-      "elapsedS": 31.23,
+      "elapsedS": 31.16,
       "tick": 31,
       "running": true,
       "state": "EXECUTING",
@@ -572,7 +572,7 @@
       "lastEvent": "MOVED:移动到 (2,11)"
     },
     {
-      "elapsedS": 32.25,
+      "elapsedS": 32.19,
       "tick": 32,
       "running": true,
       "state": "EXECUTING",
@@ -585,7 +585,7 @@
       "lastEvent": "MOVED:移动到 (3,11)"
     },
     {
-      "elapsedS": 33.29,
+      "elapsedS": 32.97,
       "tick": 33,
       "running": true,
       "state": "EXECUTING",
@@ -598,7 +598,7 @@
       "lastEvent": "MOVED:移动到 (4,11)"
     },
     {
-      "elapsedS": 34.32,
+      "elapsedS": 34.02,
       "tick": 34,
       "running": true,
       "state": "EXECUTING",
@@ -611,7 +611,7 @@
       "lastEvent": "MOVED:移动到 (5,11)"
     },
     {
-      "elapsedS": 35.35,
+      "elapsedS": 35.06,
       "tick": 35,
       "running": true,
       "state": "EXECUTING",
@@ -624,7 +624,7 @@
       "lastEvent": "MOVED:移动到 (6,11)"
     },
     {
-      "elapsedS": 36.38,
+      "elapsedS": 36.1,
       "tick": 36,
       "running": true,
       "state": "EXECUTING",
@@ -637,7 +637,7 @@
       "lastEvent": "MOVED:移动到 (7,11)"
     },
     {
-      "elapsedS": 37.17,
+      "elapsedS": 37.16,
       "tick": 37,
       "running": true,
       "state": "EXECUTING",
@@ -663,7 +663,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 39.24,
+      "elapsedS": 39.22,
       "tick": 39,
       "running": true,
       "state": "EXECUTING",
@@ -676,7 +676,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 40.28,
+      "elapsedS": 40,
       "tick": 40,
       "running": true,
       "state": "DONE",
@@ -689,7 +689,7 @@
       "lastEvent": "TASK_DONE:任务 T-003 完成，用时 24 tick"
     },
     {
-      "elapsedS": 41.32,
+      "elapsedS": 41.03,
       "tick": 41,
       "running": true,
       "state": "IDLE",
@@ -702,7 +702,7 @@
       "lastEvent": "TASK_DONE:任务 T-003 完成，用时 24 tick"
     },
     {
-      "elapsedS": 42.36,
+      "elapsedS": 42.07,
       "tick": 42,
       "running": true,
       "state": "PLANNING",
@@ -715,7 +715,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-010：(9,0) → (0,0)"
     },
     {
-      "elapsedS": 43.41,
+      "elapsedS": 43.12,
       "tick": 43,
       "running": true,
       "state": "EXECUTING",
@@ -728,7 +728,7 @@
       "lastEvent": "PLAN_OK:规划成功：9 步 / 10 个路径点（bfs）"
     },
     {
-      "elapsedS": 44.19,
+      "elapsedS": 44.16,
       "tick": 44,
       "running": true,
       "state": "EXECUTING",
@@ -741,7 +741,7 @@
       "lastEvent": "MOVED:移动到 (8,0)"
     },
     {
-      "elapsedS": 45.23,
+      "elapsedS": 45.2,
       "tick": 45,
       "running": true,
       "state": "EXECUTING",
@@ -754,7 +754,7 @@
       "lastEvent": "MOVED:移动到 (7,0)"
     },
     {
-      "elapsedS": 46.26,
+      "elapsedS": 46.24,
       "tick": 46,
       "running": true,
       "state": "EXECUTING",
@@ -767,7 +767,7 @@
       "lastEvent": "MOVED:移动到 (6,0)"
     },
     {
-      "elapsedS": 47.29,
+      "elapsedS": 47.26,
       "tick": 47,
       "running": true,
       "state": "EXECUTING",
@@ -780,7 +780,7 @@
       "lastEvent": "MOVED:移动到 (5,0)"
     },
     {
-      "elapsedS": 48.33,
+      "elapsedS": 48.29,
       "tick": 48,
       "running": true,
       "state": "EXECUTING",
@@ -793,7 +793,7 @@
       "lastEvent": "MOVED:移动到 (4,0)"
     },
     {
-      "elapsedS": 49.37,
+      "elapsedS": 49.05,
       "tick": 49,
       "running": true,
       "state": "EXECUTING",
@@ -806,7 +806,7 @@
       "lastEvent": "MOVED:移动到 (3,0)"
     },
     {
-      "elapsedS": 50.4,
+      "elapsedS": 50.09,
       "tick": 50,
       "running": true,
       "state": "EXECUTING",
@@ -819,7 +819,7 @@
       "lastEvent": "MOVED:移动到 (2,0)"
     },
     {
-      "elapsedS": 51.44,
+      "elapsedS": 51.12,
       "tick": 51,
       "running": true,
       "state": "EXECUTING",
@@ -832,7 +832,7 @@
       "lastEvent": "MOVED:移动到 (1,0)"
     },
     {
-      "elapsedS": 52.48,
+      "elapsedS": 52.16,
       "tick": 52,
       "running": true,
       "state": "EXECUTING",
@@ -845,7 +845,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 53.25,
+      "elapsedS": 53.19,
       "tick": 53,
       "running": true,
       "state": "EXECUTING",
@@ -858,7 +858,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 54.28,
+      "elapsedS": 54.22,
       "tick": 54,
       "running": true,
       "state": "DONE",
@@ -871,7 +871,7 @@
       "lastEvent": "TASK_DONE:任务 T-010 完成，用时 13 tick"
     },
     {
-      "elapsedS": 55.31,
+      "elapsedS": 55.26,
       "tick": 55,
       "running": true,
       "state": "IDLE",
@@ -884,7 +884,7 @@
       "lastEvent": "TASK_DONE:任务 T-010 完成，用时 13 tick"
     },
     {
-      "elapsedS": 56.34,
+      "elapsedS": 56.29,
       "tick": 56,
       "running": true,
       "state": "PLANNING",
@@ -897,7 +897,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-002：(9,0) → (9,11)"
     },
     {
-      "elapsedS": 57.38,
+      "elapsedS": 57.34,
       "tick": 57,
       "running": true,
       "state": "EXECUTING",
@@ -910,7 +910,7 @@
       "lastEvent": "PLAN_OK:规划成功：11 步 / 12 个路径点（bfs）"
     },
     {
-      "elapsedS": 58.42,
+      "elapsedS": 58.12,
       "tick": 58,
       "running": true,
       "state": "EXECUTING",
@@ -923,7 +923,7 @@
       "lastEvent": "MOVED:移动到 (9,1)"
     },
     {
-      "elapsedS": 59.45,
+      "elapsedS": 59.17,
       "tick": 59,
       "running": true,
       "state": "EXECUTING",
@@ -936,7 +936,7 @@
       "lastEvent": "MOVED:移动到 (9,2)"
     },
     {
-      "elapsedS": 60.49,
+      "elapsedS": 60.21,
       "tick": 60,
       "running": true,
       "state": "EXECUTING",
@@ -949,7 +949,7 @@
       "lastEvent": "MOVED:移动到 (9,3)"
     },
     {
-      "elapsedS": 61.53,
+      "elapsedS": 61.25,
       "tick": 61,
       "running": true,
       "state": "EXECUTING",
@@ -962,7 +962,7 @@
       "lastEvent": "MOVED:移动到 (9,4)"
     },
     {
-      "elapsedS": 62.56,
+      "elapsedS": 62.28,
       "tick": 62,
       "running": true,
       "state": "EXECUTING",
@@ -975,7 +975,7 @@
       "lastEvent": "MOVED:移动到 (9,5)"
     },
     {
-      "elapsedS": 63.35,
+      "elapsedS": 63.3,
       "tick": 63,
       "running": true,
       "state": "EXECUTING",
@@ -988,7 +988,7 @@
       "lastEvent": "MOVED:移动到 (9,6)"
     },
     {
-      "elapsedS": 64.39,
+      "elapsedS": 64.35,
       "tick": 64,
       "running": true,
       "state": "EXECUTING",
@@ -1001,7 +1001,7 @@
       "lastEvent": "MOVED:移动到 (9,7)"
     },
     {
-      "elapsedS": 65.44,
+      "elapsedS": 65.37,
       "tick": 65,
       "running": true,
       "state": "EXECUTING",
@@ -1014,7 +1014,7 @@
       "lastEvent": "MOVED:移动到 (9,8)"
     },
     {
-      "elapsedS": 66.47,
+      "elapsedS": 66.41,
       "tick": 66,
       "running": true,
       "state": "EXECUTING",
@@ -1027,7 +1027,7 @@
       "lastEvent": "MOVED:移动到 (9,9)"
     },
     {
-      "elapsedS": 67.53,
+      "elapsedS": 67.18,
       "tick": 67,
       "running": true,
       "state": "EXECUTING",
@@ -1040,7 +1040,7 @@
       "lastEvent": "MOVED:移动到 (9,10)"
     },
     {
-      "elapsedS": 68.57,
+      "elapsedS": 68.25,
       "tick": 68,
       "running": true,
       "state": "EXECUTING",
@@ -1053,7 +1053,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 69.34,
+      "elapsedS": 69.28,
       "tick": 69,
       "running": true,
       "state": "EXECUTING",
@@ -1066,7 +1066,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 70.37,
+      "elapsedS": 70.31,
       "tick": 70,
       "running": true,
       "state": "DONE",
@@ -1079,7 +1079,7 @@
       "lastEvent": "TASK_DONE:任务 T-002 完成，用时 15 tick"
     },
     {
-      "elapsedS": 71.41,
+      "elapsedS": 71.36,
       "tick": 71,
       "running": true,
       "state": "IDLE",
@@ -1092,7 +1092,7 @@
       "lastEvent": "TASK_DONE:任务 T-002 完成，用时 15 tick"
     },
     {
-      "elapsedS": 72.45,
+      "elapsedS": 72.41,
       "tick": 72,
       "running": true,
       "state": "PLANNING",
@@ -1105,7 +1105,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-006：(3,6) → (6,3)"
     },
     {
-      "elapsedS": 73.49,
+      "elapsedS": 73.45,
       "tick": 73,
       "running": true,
       "state": "EXECUTING",
@@ -1118,7 +1118,7 @@
       "lastEvent": "PLAN_OK:规划成功：6 步 / 7 个路径点（bfs）"
     },
     {
-      "elapsedS": 74.53,
+      "elapsedS": 74.23,
       "tick": 74,
       "running": true,
       "state": "EXECUTING",
@@ -1131,7 +1131,7 @@
       "lastEvent": "MOVED:移动到 (4,6)"
     },
     {
-      "elapsedS": 75.58,
+      "elapsedS": 75.26,
       "tick": 75,
       "running": true,
       "state": "EXECUTING",
@@ -1144,7 +1144,7 @@
       "lastEvent": "MOVED:移动到 (5,6)"
     },
     {
-      "elapsedS": 76.62,
+      "elapsedS": 76.29,
       "tick": 76,
       "running": true,
       "state": "EXECUTING",
@@ -1157,7 +1157,7 @@
       "lastEvent": "MOVED:移动到 (6,6)"
     },
     {
-      "elapsedS": 77.4,
+      "elapsedS": 77.34,
       "tick": 77,
       "running": true,
       "state": "EXECUTING",
@@ -1170,7 +1170,7 @@
       "lastEvent": "MOVED:移动到 (6,5)"
     },
     {
-      "elapsedS": 78.42,
+      "elapsedS": 78.39,
       "tick": 78,
       "running": true,
       "state": "EXECUTING",
@@ -1183,7 +1183,7 @@
       "lastEvent": "MOVED:移动到 (6,4)"
     },
     {
-      "elapsedS": 79.47,
+      "elapsedS": 79.43,
       "tick": 79,
       "running": true,
       "state": "EXECUTING",
@@ -1196,7 +1196,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 80.5,
+      "elapsedS": 80.49,
       "tick": 80,
       "running": true,
       "state": "EXECUTING",
@@ -1209,7 +1209,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 81.55,
+      "elapsedS": 81.27,
       "tick": 81,
       "running": true,
       "state": "DONE",
@@ -1222,7 +1222,7 @@
       "lastEvent": "TASK_DONE:任务 T-006 完成，用时 10 tick"
     },
     {
-      "elapsedS": 82.59,
+      "elapsedS": 82.3,
       "tick": 82,
       "running": true,
       "state": "IDLE",
@@ -1235,7 +1235,7 @@
       "lastEvent": "TASK_DONE:任务 T-006 完成，用时 10 tick"
     },
     {
-      "elapsedS": 83.62,
+      "elapsedS": 83.34,
       "tick": 83,
       "running": true,
       "state": "PLANNING",
@@ -1248,7 +1248,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-008：(0,11) → (6,9)"
     },
     {
-      "elapsedS": 84.66,
+      "elapsedS": 84.38,
       "tick": 84,
       "running": true,
       "state": "EXECUTING",
@@ -1261,7 +1261,7 @@
       "lastEvent": "PLAN_OK:规划成功：8 步 / 9 个路径点（bfs）"
     },
     {
-      "elapsedS": 85.43,
+      "elapsedS": 85.42,
       "tick": 85,
       "running": true,
       "state": "EXECUTING",
@@ -1274,7 +1274,7 @@
       "lastEvent": "MOVED:移动到 (1,11)"
     },
     {
-      "elapsedS": 86.46,
+      "elapsedS": 86.47,
       "tick": 86,
       "running": true,
       "state": "EXECUTING",
@@ -1287,7 +1287,7 @@
       "lastEvent": "MOVED:移动到 (2,11)"
     },
     {
-      "elapsedS": 87.5,
+      "elapsedS": 87.52,
       "tick": 87,
       "running": true,
       "state": "EXECUTING",
@@ -1300,7 +1300,7 @@
       "lastEvent": "MOVED:移动到 (3,11)"
     },
     {
-      "elapsedS": 88.53,
+      "elapsedS": 88.3,
       "tick": 88,
       "running": true,
       "state": "EXECUTING",
@@ -1313,7 +1313,7 @@
       "lastEvent": "MOVED:移动到 (4,11)"
     },
     {
-      "elapsedS": 89.56,
+      "elapsedS": 89.33,
       "tick": 89,
       "running": true,
       "state": "EXECUTING",
@@ -1326,7 +1326,7 @@
       "lastEvent": "MOVED:移动到 (5,11)"
     },
     {
-      "elapsedS": 90.61,
+      "elapsedS": 90.38,
       "tick": 90,
       "running": true,
       "state": "EXECUTING",
@@ -1339,7 +1339,7 @@
       "lastEvent": "MOVED:移动到 (6,11)"
     },
     {
-      "elapsedS": 91.64,
+      "elapsedS": 91.42,
       "tick": 91,
       "running": true,
       "state": "EXECUTING",
@@ -1352,7 +1352,7 @@
       "lastEvent": "MOVED:移动到 (6,10)"
     },
     {
-      "elapsedS": 92.68,
+      "elapsedS": 92.45,
       "tick": 92,
       "running": true,
       "state": "EXECUTING",
@@ -1365,7 +1365,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 93.72,
+      "elapsedS": 93.48,
       "tick": 93,
       "running": true,
       "state": "EXECUTING",
@@ -1417,7 +1417,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-011：(6,3) → (6,9)"
     },
     {
-      "elapsedS": 97.62,
+      "elapsedS": 97.38,
       "tick": 97,
       "running": true,
       "state": "EXECUTING",
@@ -1430,7 +1430,7 @@
       "lastEvent": "PLAN_OK:规划成功：6 步 / 7 个路径点（bfs）"
     },
     {
-      "elapsedS": 98.66,
+      "elapsedS": 98.41,
       "tick": 98,
       "running": true,
       "state": "EXECUTING",
@@ -1443,7 +1443,7 @@
       "lastEvent": "MOVED:移动到 (6,4)"
     },
     {
-      "elapsedS": 99.69,
+      "elapsedS": 99.45,
       "tick": 99,
       "running": true,
       "state": "EXECUTING",
@@ -1456,7 +1456,7 @@
       "lastEvent": "MOVED:移动到 (6,5)"
     },
     {
-      "elapsedS": 100.71,
+      "elapsedS": 100.49,
       "tick": 100,
       "running": true,
       "state": "EXECUTING",
@@ -1469,7 +1469,7 @@
       "lastEvent": "MOVED:移动到 (6,6)"
     },
     {
-      "elapsedS": 101.74,
+      "elapsedS": 101.52,
       "tick": 101,
       "running": true,
       "state": "EXECUTING",
@@ -1482,7 +1482,7 @@
       "lastEvent": "MOVED:移动到 (6,7)"
     },
     {
-      "elapsedS": 102.78,
+      "elapsedS": 102.55,
       "tick": 102,
       "running": true,
       "state": "EXECUTING",
@@ -1495,7 +1495,7 @@
       "lastEvent": "MOVED:移动到 (6,8)"
     },
     {
-      "elapsedS": 103.57,
+      "elapsedS": 103.58,
       "tick": 103,
       "running": true,
       "state": "EXECUTING",
@@ -1508,7 +1508,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 104.61,
+      "elapsedS": 104.63,
       "tick": 104,
       "running": true,
       "state": "EXECUTING",
@@ -1521,7 +1521,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 105.63,
+      "elapsedS": 105.67,
       "tick": 105,
       "running": true,
       "state": "DONE",
@@ -1534,7 +1534,7 @@
       "lastEvent": "TASK_DONE:任务 T-011 完成，用时 10 tick"
     },
     {
-      "elapsedS": 106.67,
+      "elapsedS": 106.7,
       "tick": 106,
       "running": true,
       "state": "IDLE",
@@ -1560,7 +1560,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-004：(9,0) → (0,11)"
     },
     {
-      "elapsedS": 108.75,
+      "elapsedS": 108.51,
       "tick": 108,
       "running": true,
       "state": "EXECUTING",
@@ -1573,7 +1573,7 @@
       "lastEvent": "PLAN_OK:规划成功：20 步 / 21 个路径点（bfs）"
     },
     {
-      "elapsedS": 109.8,
+      "elapsedS": 109.54,
       "tick": 109,
       "running": true,
       "state": "EXECUTING",
@@ -1586,7 +1586,7 @@
       "lastEvent": "MOVED:移动到 (8,0)"
     },
     {
-      "elapsedS": 110.85,
+      "elapsedS": 110.57,
       "tick": 110,
       "running": true,
       "state": "EXECUTING",
@@ -1599,7 +1599,7 @@
       "lastEvent": "MOVED:移动到 (7,0)"
     },
     {
-      "elapsedS": 111.63,
+      "elapsedS": 111.61,
       "tick": 111,
       "running": true,
       "state": "EXECUTING",
@@ -1612,7 +1612,7 @@
       "lastEvent": "MOVED:移动到 (6,0)"
     },
     {
-      "elapsedS": 112.66,
+      "elapsedS": 112.64,
       "tick": 112,
       "running": true,
       "state": "EXECUTING",
@@ -1625,7 +1625,7 @@
       "lastEvent": "MOVED:移动到 (5,0)"
     },
     {
-      "elapsedS": 113.7,
+      "elapsedS": 113.68,
       "tick": 113,
       "running": true,
       "state": "EXECUTING",
@@ -1638,7 +1638,7 @@
       "lastEvent": "MOVED:移动到 (4,0)"
     },
     {
-      "elapsedS": 114.73,
+      "elapsedS": 114.7,
       "tick": 114,
       "running": true,
       "state": "EXECUTING",
@@ -1651,7 +1651,7 @@
       "lastEvent": "MOVED:移动到 (3,0)"
     },
     {
-      "elapsedS": 115.76,
+      "elapsedS": 115.74,
       "tick": 115,
       "running": true,
       "state": "EXECUTING",
@@ -1664,7 +1664,7 @@
       "lastEvent": "MOVED:移动到 (2,0)"
     },
     {
-      "elapsedS": 116.79,
+      "elapsedS": 116.78,
       "tick": 116,
       "running": true,
       "state": "EXECUTING",
@@ -1677,7 +1677,7 @@
       "lastEvent": "MOVED:移动到 (1,0)"
     },
     {
-      "elapsedS": 117.83,
+      "elapsedS": 117.82,
       "tick": 117,
       "running": true,
       "state": "EXECUTING",
@@ -1690,7 +1690,7 @@
       "lastEvent": "MOVED:移动到 (0,0)"
     },
     {
-      "elapsedS": 118.87,
+      "elapsedS": 118.6,
       "tick": 118,
       "running": true,
       "state": "EXECUTING",
@@ -1703,7 +1703,7 @@
       "lastEvent": "MOVED:移动到 (0,1)"
     },
     {
-      "elapsedS": 119.68,
+      "elapsedS": 119.64,
       "tick": 119,
       "running": true,
       "state": "EXECUTING",
@@ -1716,7 +1716,7 @@
       "lastEvent": "MOVED:移动到 (0,2)"
     },
     {
-      "elapsedS": 120.72,
+      "elapsedS": 120.68,
       "tick": 120,
       "running": true,
       "state": "EXECUTING",
@@ -1729,7 +1729,7 @@
       "lastEvent": "MOVED:移动到 (0,3)"
     },
     {
-      "elapsedS": 121.75,
+      "elapsedS": 121.72,
       "tick": 121,
       "running": true,
       "state": "EXECUTING",
@@ -1794,7 +1794,7 @@
       "lastEvent": "MOVED:移动到 (0,8)"
     },
     {
-      "elapsedS": 126.93,
+      "elapsedS": 126.66,
       "tick": 126,
       "running": true,
       "state": "EXECUTING",
@@ -1807,7 +1807,7 @@
       "lastEvent": "MOVED:移动到 (0,9)"
     },
     {
-      "elapsedS": 127.96,
+      "elapsedS": 127.71,
       "tick": 127,
       "running": true,
       "state": "EXECUTING",
@@ -1820,7 +1820,7 @@
       "lastEvent": "MOVED:移动到 (0,10)"
     },
     {
-      "elapsedS": 128.75,
+      "elapsedS": 128.74,
       "tick": 128,
       "running": true,
       "state": "EXECUTING",
@@ -1833,7 +1833,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 129.78,
+      "elapsedS": 129.77,
       "tick": 129,
       "running": true,
       "state": "EXECUTING",
@@ -1846,7 +1846,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 130.81,
+      "elapsedS": 130.8,
       "tick": 130,
       "running": true,
       "state": "DONE",
@@ -1859,7 +1859,7 @@
       "lastEvent": "TASK_DONE:任务 T-004 完成，用时 24 tick"
     },
     {
-      "elapsedS": 131.84,
+      "elapsedS": 131.85,
       "tick": 131,
       "running": true,
       "state": "IDLE",
@@ -1872,7 +1872,7 @@
       "lastEvent": "TASK_DONE:任务 T-004 完成，用时 24 tick"
     },
     {
-      "elapsedS": 132.87,
+      "elapsedS": 132.9,
       "tick": 132,
       "running": true,
       "state": "PLANNING",
@@ -1885,7 +1885,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-007：(6,6) → (0,0)"
     },
     {
-      "elapsedS": 133.9,
+      "elapsedS": 133.94,
       "tick": 133,
       "running": true,
       "state": "EXECUTING",
@@ -1898,7 +1898,7 @@
       "lastEvent": "PLAN_OK:规划成功：12 步 / 13 个路径点（bfs）"
     },
     {
-      "elapsedS": 134.93,
+      "elapsedS": 134.97,
       "tick": 134,
       "running": true,
       "state": "EXECUTING",
@@ -1911,7 +1911,7 @@
       "lastEvent": "MOVED:移动到 (5,6)"
     },
     {
-      "elapsedS": 135.97,
+      "elapsedS": 135.76,
       "tick": 135,
       "running": true,
       "state": "EXECUTING",
@@ -1924,7 +1924,7 @@
       "lastEvent": "MOVED:移动到 (4,6)"
     },
     {
-      "elapsedS": 137.01,
+      "elapsedS": 136.81,
       "tick": 136,
       "running": true,
       "state": "EXECUTING",
@@ -1937,7 +1937,7 @@
       "lastEvent": "MOVED:移动到 (3,6)"
     },
     {
-      "elapsedS": 138.04,
+      "elapsedS": 137.84,
       "tick": 137,
       "running": true,
       "state": "EXECUTING",
@@ -1950,7 +1950,7 @@
       "lastEvent": "MOVED:移动到 (2,6)"
     },
     {
-      "elapsedS": 138.82,
+      "elapsedS": 138.88,
       "tick": 138,
       "running": true,
       "state": "EXECUTING",
@@ -1963,7 +1963,7 @@
       "lastEvent": "MOVED:移动到 (1,6)"
     },
     {
-      "elapsedS": 139.84,
+      "elapsedS": 139.93,
       "tick": 139,
       "running": true,
       "state": "EXECUTING",
@@ -1976,7 +1976,7 @@
       "lastEvent": "MOVED:移动到 (0,6)"
     },
     {
-      "elapsedS": 140.89,
+      "elapsedS": 140.96,
       "tick": 140,
       "running": true,
       "state": "EXECUTING",
@@ -1989,7 +1989,7 @@
       "lastEvent": "MOVED:移动到 (0,5)"
     },
     {
-      "elapsedS": 141.94,
+      "elapsedS": 141.98,
       "tick": 141,
       "running": true,
       "state": "EXECUTING",
@@ -2002,7 +2002,7 @@
       "lastEvent": "MOVED:移动到 (0,4)"
     },
     {
-      "elapsedS": 142.97,
+      "elapsedS": 143,
       "tick": 142,
       "running": true,
       "state": "EXECUTING",
@@ -2015,7 +2015,7 @@
       "lastEvent": "MOVED:移动到 (0,3)"
     },
     {
-      "elapsedS": 144,
+      "elapsedS": 144.05,
       "tick": 143,
       "running": true,
       "state": "EXECUTING",
@@ -2028,7 +2028,7 @@
       "lastEvent": "MOVED:移动到 (0,2)"
     },
     {
-      "elapsedS": 145.04,
+      "elapsedS": 144.83,
       "tick": 144,
       "running": true,
       "state": "EXECUTING",
@@ -2041,7 +2041,7 @@
       "lastEvent": "MOVED:移动到 (0,1)"
     },
     {
-      "elapsedS": 146.08,
+      "elapsedS": 145.87,
       "tick": 145,
       "running": true,
       "state": "EXECUTING",
@@ -2054,7 +2054,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 146.85,
+      "elapsedS": 146.92,
       "tick": 146,
       "running": true,
       "state": "EXECUTING",
@@ -2067,7 +2067,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 147.9,
+      "elapsedS": 147.95,
       "tick": 147,
       "running": true,
       "state": "DONE",
@@ -2080,7 +2080,7 @@
       "lastEvent": "TASK_DONE:任务 T-007 完成，用时 16 tick"
     },
     {
-      "elapsedS": 148.93,
+      "elapsedS": 149,
       "tick": 148,
       "running": true,
       "state": "IDLE",
@@ -2093,7 +2093,7 @@
       "lastEvent": "TASK_DONE:任务 T-007 完成，用时 16 tick"
     },
     {
-      "elapsedS": 149.96,
+      "elapsedS": 150.06,
       "tick": 149,
       "running": true,
       "state": "PLANNING",
@@ -2106,7 +2106,7 @@
       "lastEvent": "DISPATCHED:派发任务 T-009：(3,3) → (9,11)"
     },
     {
-      "elapsedS": 151,
+      "elapsedS": 151.09,
       "tick": 150,
       "running": true,
       "state": "EXECUTING",
@@ -2119,7 +2119,7 @@
       "lastEvent": "PLAN_OK:规划成功：14 步 / 15 个路径点（bfs）"
     },
     {
-      "elapsedS": 152.03,
+      "elapsedS": 151.87,
       "tick": 151,
       "running": true,
       "state": "EXECUTING",
@@ -2132,7 +2132,7 @@
       "lastEvent": "MOVED:移动到 (3,4)"
     },
     {
-      "elapsedS": 153.05,
+      "elapsedS": 152.91,
       "tick": 152,
       "running": true,
       "state": "EXECUTING",
@@ -2145,7 +2145,7 @@
       "lastEvent": "MOVED:移动到 (3,5)"
     },
     {
-      "elapsedS": 154.1,
+      "elapsedS": 153.94,
       "tick": 153,
       "running": true,
       "state": "EXECUTING",
@@ -2158,7 +2158,7 @@
       "lastEvent": "MOVED:移动到 (3,6)"
     },
     {
-      "elapsedS": 155.13,
+      "elapsedS": 154.97,
       "tick": 154,
       "running": true,
       "state": "EXECUTING",
@@ -2171,7 +2171,7 @@
       "lastEvent": "MOVED:移动到 (3,7)"
     },
     {
-      "elapsedS": 155.91,
+      "elapsedS": 156,
       "tick": 155,
       "running": true,
       "state": "EXECUTING",
@@ -2184,7 +2184,7 @@
       "lastEvent": "MOVED:移动到 (3,8)"
     },
     {
-      "elapsedS": 156.94,
+      "elapsedS": 157.06,
       "tick": 156,
       "running": true,
       "state": "EXECUTING",
@@ -2197,7 +2197,7 @@
       "lastEvent": "MOVED:移动到 (3,9)"
     },
     {
-      "elapsedS": 157.97,
+      "elapsedS": 158.09,
       "tick": 157,
       "running": true,
       "state": "EXECUTING",
@@ -2210,7 +2210,7 @@
       "lastEvent": "MOVED:移动到 (3,10)"
     },
     {
-      "elapsedS": 159.01,
+      "elapsedS": 159.12,
       "tick": 158,
       "running": true,
       "state": "EXECUTING",
@@ -2223,7 +2223,7 @@
       "lastEvent": "MOVED:移动到 (3,11)"
     },
     {
-      "elapsedS": 160.03,
+      "elapsedS": 160.15,
       "tick": 159,
       "running": true,
       "state": "EXECUTING",
@@ -2236,7 +2236,7 @@
       "lastEvent": "MOVED:移动到 (4,11)"
     },
     {
-      "elapsedS": 161.07,
+      "elapsedS": 161.18,
       "tick": 160,
       "running": true,
       "state": "EXECUTING",
@@ -2249,7 +2249,7 @@
       "lastEvent": "MOVED:移动到 (5,11)"
     },
     {
-      "elapsedS": 162.1,
+      "elapsedS": 161.96,
       "tick": 161,
       "running": true,
       "state": "EXECUTING",
@@ -2262,7 +2262,7 @@
       "lastEvent": "MOVED:移动到 (6,11)"
     },
     {
-      "elapsedS": 163.14,
+      "elapsedS": 163.01,
       "tick": 162,
       "running": true,
       "state": "EXECUTING",
@@ -2275,7 +2275,7 @@
       "lastEvent": "MOVED:移动到 (7,11)"
     },
     {
-      "elapsedS": 164.18,
+      "elapsedS": 164.05,
       "tick": 163,
       "running": true,
       "state": "EXECUTING",
@@ -2288,7 +2288,7 @@
       "lastEvent": "MOVED:移动到 (8,11)"
     },
     {
-      "elapsedS": 164.96,
+      "elapsedS": 165.11,
       "tick": 164,
       "running": true,
       "state": "EXECUTING",
@@ -2301,7 +2301,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 166,
+      "elapsedS": 166.15,
       "tick": 165,
       "running": true,
       "state": "EXECUTING",
@@ -2314,7 +2314,7 @@
       "lastEvent": "DWELL:到达终点，停靠 2 tick"
     },
     {
-      "elapsedS": 167.03,
+      "elapsedS": 167.17,
       "tick": 166,
       "running": true,
       "state": "DONE",
@@ -2327,7 +2327,7 @@
       "lastEvent": "TASK_DONE:任务 T-009 完成，用时 18 tick"
     },
     {
-      "elapsedS": 168.09,
+      "elapsedS": 168.23,
       "tick": 167,
       "running": false,
       "state": "IDLE",

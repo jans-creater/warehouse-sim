@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-28T10:50:37.989Z",
-  "version": "1.0.0-rc.1",
-  "total": 49,
-  "passed": 49,
+  "generatedAt": "2026-12-28T15:53:41.931Z",
+  "version": "1.0.0-rc.2",
+  "total": 52,
+  "passed": 52,
   "failed": 0,
   "results": [
     {
@@ -185,6 +185,72 @@
       ]
     },
     {
+      "id": "TC-B01-09",
+      "title": "load-sample 可选 sample：缺省仍 12→10；{sample:\"multistop\"} 载入 3 条带 stops 且重复再载入全判重；非法 sample → 400 INVALID_SAMPLE",
+      "pass": true,
+      "actual": "缺省 POST /api/tasks/load-sample → 与 12 条示例一致（added 10 / duplicates 2 / queueSize 10）；{sample:\"multistop\"} → 200 sample=\"multistop\"、added=[\"M-001\",\"M-002\",\"M-003\"]、queueSize=13，合并队列按优先级+录入序为 T-001,T-003,T-010,M-001,T-002,T-006,T-008,T-011,M-002,T-004,T-007,T-009,M-003，M-001.stops=[(9,0),(0,11)]；再次载入 → duplicates 3 条（M-001/M-002/M-003，DUPLICATE）、added=[]、queueSize 仍 13；{sample:\"nope\"} → 400 INVALID_SAMPLE「sample 只能是 'default' 或 'multistop'」，队列不变",
+      "checks": [
+        {
+          "label": "缺省 load-sample 与原有行为一致：added 10、duplicates 2、rejected 0、queueSize 10",
+          "pass": true,
+          "actual": "{\"a\":10,\"d\":2,\"q\":10}"
+        },
+        {
+          "label": "{sample:\"multistop\"} → 200 sample=\"multistop\"、added=[\"M-001\",\"M-002\",\"M-003\"]、rejected=[]、queueSize=13",
+          "pass": true,
+          "actual": "{\"sample\":\"multistop\",\"added\":[\"M-001\",\"M-002\",\"M-003\"],\"q\":13}"
+        },
+        {
+          "label": "合并队列 13 条按优先级+录入序：M-001(high, 第 4 位)、M-002(normal, 第 9 位)、M-003(low, 第 13 位)；M-001.stops=[(9,0),(0,11)]",
+          "pass": true,
+          "actual": "T-001,T-003,T-010,M-001,T-002,T-006,T-008,T-011,M-002,T-004,T-007,T-009,M-003"
+        },
+        {
+          "label": "再次 {sample:\"multistop\"} → added=[]、duplicates 3 条（id M-001/M-002/M-003，reason DUPLICATE）、queueSize 仍 13",
+          "pass": true,
+          "actual": "[\"M-001:DUPLICATE\",\"M-002:DUPLICATE\",\"M-003:DUPLICATE\"]"
+        },
+        {
+          "label": "{sample:\"nope\"} → 400 {ok:false, reason:\"INVALID_SAMPLE\", message:\"sample 只能是 'default' 或 'multistop'\"}，队列不变（13）",
+          "pass": true,
+          "actual": "400 INVALID_SAMPLE sample 只能是 'default' 或 'multistop'"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-10",
+      "title": "{sample:\"multistop\", cancel:true} 取消载入：只移除未派发的多站点任务、普通任务保留、重复取消幂等、运行中的当前多站点任务不受影响",
+      "pass": true,
+      "actual": "队列 10 普通 + 3 多站点时 POST {sample:\"multistop\", cancel:true} → 200 {ok:true, sample:\"multistop\", canceled:true, removed:[\"M-001\",\"M-002\",\"M-003\"], queueSize:10}，10 条普通任务原样保留；再次取消 → removed=[]、queueSize 仍 10（幂等）。另起一轮仅载入多站点并开始执行：tick2 时 M-001 已派发执行中（EXECUTING），取消 → removed=[\"M-002\",\"M-003\"]、queueSize=0，当前任务 M-001 不受影响继续跑完：completedCount=1、stopReason=QUEUE_EMPTY，记录 M-001 DONE / ticks=46 / pathPoints=39，M-002 无记录",
+      "checks": [
+        {
+          "label": "取消载入 → 200 {ok:true, sample:\"multistop\", canceled:true, removed:[\"M-001\",\"M-002\",\"M-003\"], queueSize:10}",
+          "pass": true,
+          "actual": "{\"ok\":true,\"sample\":\"multistop\",\"canceled\":true,\"removed\":[\"M-001\",\"M-002\",\"M-003\"],\"queueSize\":10}"
+        },
+        {
+          "label": "取消后队列 10 条、全部为普通任务（无 stops）；重复取消幂等：removed=[]、queueSize 仍 10",
+          "pass": true,
+          "actual": "q=10 c2.removed=[]"
+        },
+        {
+          "label": "tick2 时 M-001 执行中（currentTaskId=\"M-001\"、EXECUTING）；取消只移除队列中的 M-002 / M-003",
+          "pass": true,
+          "actual": "{\"removed\":[\"M-002\",\"M-003\"],\"q\":0}"
+        },
+        {
+          "label": "取消瞬间当前任务不变：currentTaskId=\"M-001\"、EXECUTING、queueSize=0",
+          "pass": true,
+          "actual": "{\"task\":\"M-001\",\"state\":\"EXECUTING\",\"q\":0}"
+        },
+        {
+          "label": "M-001 继续跑完：completedCount=1、stopReason=QUEUE_EMPTY；记录 M-001 DONE/ticks=46/pathPoints=39；M-002 无记录（被取消未执行）",
+          "pass": true,
+          "actual": "{\"comp\":1,\"stop\":\"QUEUE_EMPTY\",\"rec\":{\"s\":\"DONE\",\"t\":46,\"p\":39},\"m2\":0}"
+        }
+      ]
+    },
+    {
       "id": "TC-B05-01",
       "title": "GET /api/config 返回 8 个常量 + 当前算法（默认 bfs）",
       "pass": true,
@@ -342,57 +408,62 @@
     },
     {
       "id": "TC-B05-03",
-      "title": "基准测定复跑 3 次：plan/tick/落库开销均远小于 kStepMs=1000 ms，记录波动范围",
+      "title": "基准测定复跑 3 次（rc.2 基线）：plan/tick/落库开销均远小于 kStepMs=1000 ms，数值与原始输出一致",
       "pass": true,
-      "actual": "3 次复跑单次均值：plan() 0.0134 / 0.0114 / 0.0126 ms（范围 0.0114~0.0134）；tick() 0.0026 / 0.0028 / 0.0039 ms（0.0026~0.0039）；insertEvent 0.5325 / 0.4857 / 0.4809 ms；insertRecord 0.4825 / 0.4805 / 0.5800 ms。四项最大值 0.5800 ms < 1 ms（kStepMs=1000 ms 的 0.06%），与 12/20 原记录（0.0145 / 0.0032 / 0.4304 / 0.4561 ms）同量级",
+      "actual": "3 次复跑（commit de44f41，2026-12-28 23:47）单次均值：plan() 0.0095 / 0.0124 / 0.01 ms；tick() 0.0029 / 0.004 / 0.0033 ms；insertEvent 0.3927 / 0.3799 / 0.3754 ms；insertRecord 0.4068 / 0.4173 / 0.4024 ms。全部指标最大值 0.4173 ms < 1 ms（kStepMs=1000 ms 的 < 0.1%），与白天 rc.1 复跑（plan 0.0114~0.0134、tick 0.0026~0.0039、insertEvent 0.4809~0.5325、insertRecord 0.4805~0.5800 ms）同量级，结论不变：步进与落库开销远小于 1 s/步",
       "checks": [
         {
-          "label": "3 个原始文件均存在且来自 commit 254b629",
+          "label": "3 个原始文件均存在且 commit 均为 de44f41（1.0.0-rc.2，工作区干净无「未提交改动」标记）",
           "pass": true,
-          "actual": "[{\"meanPlan\":0.0134,\"meanTick\":0.0026,\"ev\":0.5325,\"rec\":0.4825,\"commitOk\":true},{\"meanPlan\":0.0114,\"meanTick\":0.0028,\"ev\":0.4857,\"rec\":0.4805,\"commitOk\":true},{\"meanPlan\":0.0126,\"meanTick\":0.0039,\"ev\":0.4809,\"rec\":0.58,\"commitOk\":true}]"
+          "actual": "[\"de44f41\",\"de44f41\",\"de44f41\"]"
         },
         {
-          "label": "plan 单次均值：0.0134 / 0.0114 / 0.0126 ms（范围 0.0114~0.0134）",
+          "label": "plan() 三次单次均值 0.0095 / 0.0124 / 0.01 ms：3 次同量级且均 < 1 ms",
           "pass": true,
-          "actual": "0.0134 / 0.0114 / 0.0126"
+          "actual": "0.0095 / 0.0124 / 0.01"
         },
         {
-          "label": "tick 单次均值：0.0026 / 0.0028 / 0.0039 ms（范围 0.0026~0.0039）",
+          "label": "tick() 三次单次均值 0.0029 / 0.004 / 0.0033 ms：3 次同量级且均 < 1 ms",
           "pass": true,
-          "actual": "0.0026 / 0.0028 / 0.0039"
+          "actual": "0.0029 / 0.004 / 0.0033"
         },
         {
-          "label": "insertEvent：0.5325 / 0.4857 / 0.4809 ms；insertRecord：0.4825 / 0.4805 / 0.5800 ms",
+          "label": "insertEvent 0.3927 / 0.3799 / 0.3754 ms；insertRecord 0.4068 / 0.4173 / 0.4024 ms：3 次同量级且均 < 1 ms",
           "pass": true,
-          "actual": "0.5325/0.4857/0.4809 ; 0.4825/0.4805/0.58"
+          "actual": "0.3927/0.3799/0.3754 ; 0.4068/0.4173/0.4024"
         },
         {
-          "label": "全部指标最大值 0.58 ms < 0.1% × kStepMs（1 ms），远小于 1000 ms 步进",
+          "label": "全部指标最大值 0.4173 ms < 1 ms（kStepMs=1000 ms 的 0.1%），远小于 1000 ms 步进",
           "pass": true,
-          "actual": "max=0.58"
+          "actual": "max=0.4173"
         }
       ]
     },
     {
       "id": "TC-B05-04",
-      "title": "双算法对比复跑 3 次：路径总长 417 一致、explored 少 74.1%、成功率 100%",
+      "title": "双算法对比复跑 3 次（rc.2 基线）：路径总长 417 一致、explored 少 74.1%、成功率 100%",
       "pass": true,
-      "actual": "3 次复跑（每次 50 任务 × BFS/A* 各 3 轮）：路径总长均 417/417、成功率均 150/150（100%）、explored 均 BFS 39.6600 / A* 10.2600（A* 少 74.1%）；平均 costMs BFS 0.0386 / 0.0736 / 0.0390 ms、A* 0.0181 / 0.0676 / 0.0186 ms（A* 均更低，倍率 0.47× / 0.92× / 0.48×，耗时有宿主负载波动，稳定指标为路径总长与 explored）",
+      "actual": "3 次复跑（每次 50 任务 × BFS/A* 各 3 轮，commit de44f41）：路径总长均 417/417、成功率均 150/150（100%）、explored 均 BFS 39.6600 / A* 10.2600（A* 少 74.1%），与 12/20 原记录及白天 rc.1 复跑一致；平均 costMs BFS 0.0257 / 0.0334 / 0.0280 ms、A* 0.0106 / 0.0151 / 0.0203 ms（A* 均更低，倍率 0.41× / 0.45× / 0.72×，耗时有宿主负载波动，稳定指标为路径总长与 explored）",
       "checks": [
         {
-          "label": "3 次对比均 6 行结果（BFS/A* 各 3 轮）成功 50/50、路径总长 417",
+          "label": "3 次对比均 6 行结果（BFS/A* 各 3 轮）成功 50/50、路径总长 417，commit 均为 de44f41",
           "pass": true,
-          "actual": "[6,6,6]"
+          "actual": "[[6,\"de44f41\"],[6,\"de44f41\"],[6,\"de44f41\"]]"
         },
         {
-          "label": "explored：BFS 39.66 / A* 10.26、A* 少 74.1%（3 次一致）",
+          "label": "explored：BFS 39.6600 / A* 10.2600、A* 少 74.1%（3 次一致）",
           "pass": true,
           "actual": "[\"39.6600/10.2600\",\"39.6600/10.2600\",\"39.6600/10.2600\"]"
         },
         {
-          "label": "平均 costMs BFS 0.0386 / 0.0736 / 0.0390；A* 0.0181 / 0.0676 / 0.0186（每次 A* 都低于 BFS，倍率 0.47 / 0.92 / 0.48 波动）",
+          "label": "平均 costMs：BFS 0.0257 / 0.0334 / 0.0280；A* 0.0106 / 0.0151 / 0.0203（每次 A* 都低于 BFS，倍率 0.41× / 0.45× / 0.72× 波动）",
           "pass": true,
-          "actual": "[\"0.0386/0.0181\",\"0.0736/0.0676\",\"0.039/0.0186\"]"
+          "actual": "[\"0.0257/0.0106\",\"0.0334/0.0151\",\"0.028/0.0203\"]"
+        },
+        {
+          "label": "3 次成功率均 150/150（100%）、路径总长均 417",
+          "pass": true,
+          "actual": "3/3 一致"
         }
       ]
     },
@@ -400,10 +471,10 @@
       "id": "TC-DOC-02",
       "title": "README 与实现一致性静态核对（脚本/路由/常量/文档链接）",
       "pass": true,
-      "actual": "package.json 四个脚本齐全（start/test/sim/compare，目标文件均存在；test 已由 PR #69 限定为 tests/*.test.js）；server.js 17 条路由（含 /health + 16 条 /api/* + /api 兜底 404）；README 引用的 docs/ 路径 33 个全部存在；「17 条路由」「十二个常量」「npm test」「npm run sim」「npm run compare」关键词均一致",
+      "actual": "package.json 五个脚本齐全（start / test / sim / compare / demo:multistop，目标文件均存在；test 已由 PR #69 限定为 tests/*.test.js）；server.js 17 条路由（含 /health + 16 条 /api/* + /api 兜底 404）；README 引用的 docs/ 路径 33 个全部存在；「17 条路由」「十二个常量」「npm test」「npm run sim」「npm run compare」「npm run demo:multistop」与当前版本号 1.0.0-rc.2 均一致",
       "checks": [
         {
-          "label": "npm scripts 含 start/test/sim/compare 且目标文件存在",
+          "label": "npm scripts 含 start/test/sim/compare/demo:multistop 且目标文件存在",
           "pass": true,
           "actual": "{\"start\":\"node src/server.js\",\"test\":\"node --test \\\"tests/*.test.js\\\"\",\"sim\":\"node scripts/measure-baseline.js\",\"compare\":\"node scripts/compare-algorithms.js\",\"demo:multistop\":\"node scripts/demo-multistop.js\"}"
         },
@@ -418,9 +489,9 @@
           "actual": "links=33 missing=0"
         },
         {
-          "label": "README 写明「17 条路由」「配置常量（十二个）」「npm test」「npm run sim」「npm run compare」",
+          "label": "README 写明「17 条路由」「配置常量（十二个）」「npm test」「npm run sim」「npm run compare」「npm run demo:multistop」与当前版本号",
           "pass": true,
-          "actual": "五项关键词均在"
+          "actual": "六项关键词与版本号 1.0.0-rc.2 均在"
         }
       ]
     },
@@ -665,7 +736,7 @@
       "id": "TC-B04-01",
       "title": "看板页面与静态资源：GET / 200、关键元素与按钮齐全、app.js 可访问",
       "pass": true,
-      "actual": "GET / 返回 200（text/html），页面含「智慧仓储 · 调度看板」与 15 个关键元素 id（line1、line2、load、run、step、interrupt、reset、rounds、auto、algo、history-clear、map、history、state、msg）齐全；GET /app.js 200，引用 /api/config、/api/state、/api/history",
+      "actual": "GET / 返回 200（text/html），页面含「智慧仓储 · 调度看板」与 17 个关键元素 id（line1、line2、load、load-multi、run、step、interrupt、reset、rounds、auto、algo、history-clear、map、history、state、msg、queue-mode）齐全；含「点通道空格可加 / 删动态障碍」提示、图例「途经站」与「载入多站点」按钮；GET /app.js 200，引用 /api/config、/api/state、/api/history",
       "checks": [
         {
           "label": "GET / → 200、Content-Type text/html、标题「智慧仓储 · 调度看板」",
@@ -673,14 +744,19 @@
           "actual": "200 text/html; charset=utf-8"
         },
         {
-          "label": "15 个关键元素 id 全部存在：line1/line2/load/run/step/interrupt/reset/rounds/auto/algo/history-clear/map/history/state/msg",
+          "label": "17 个关键元素 id 全部存在：line1/line2/load/load-multi/run/step/interrupt/reset/rounds/auto/algo/history-clear/map/history/state/msg/queue-mode",
           "pass": true,
           "actual": "missing=无"
         },
         {
+          "label": "页面含新增提示与图例：「点通道空格可加 / 删动态障碍」、图例「途经站」、按钮「载入多站点」",
+          "pass": true,
+          "actual": "三处文案均在"
+        },
+        {
           "label": "GET /app.js → 200 且引用 /api/state、/api/history、/api/config",
           "pass": true,
-          "actual": "200 len=13739"
+          "actual": "200 len=16873"
         }
       ]
     },
@@ -726,10 +802,10 @@
       "id": "TC-B04-03",
       "title": "看板轮询与按钮接线静态核对（每 kRefreshMs 拉取 /api/state + /api/history；9 个动作全部映射接口）",
       "pass": true,
-      "actual": "代码走查 src/public/app.js（379 行）+ GET /api/config：轮询间隔取 kRefreshMs（默认 500 ms）执行 setInterval(loadAll, refreshMs())，每次 Promise.all 并行拉 /api/state 与 /api/history，按请求序号丢弃过期响应，失败保留上次数据并提示「数据过期（保留上次数据）」；13 项检查全部命中：载入示例/开始/停止/单步/中断/重置/自动执行（轮数 1~50 前端校验）/算法切换/清空历史（先 window.confirm，确认才发 {confirm:true}）均一一映射到对应 POST 路由",
+      "actual": "代码走查 src/public/app.js（451 行）+ GET /api/config：轮询间隔取 kRefreshMs（默认 500 ms）执行 setInterval(loadAll, refreshMs())，每次 Promise.all 并行拉 /api/state 与 /api/history，按请求序号丢弃过期响应，失败保留上次数据并提示「数据过期（保留上次数据）」；19 项检查全部命中：载入示例 / 载入多站点（再次点击取消）/ 开始 / 停止 / 单步 / 中断 / 重置 / 自动执行（轮数 1~50 前端校验）/ 算法切换 / 清空历史（先 window.confirm）/ 点地图加删障碍 / 激活态与徽标 / 按 currentTask 画起终点 均一一映射到对应 POST 路由",
       "checks": [
         {
-          "label": "13 项静态核对全部命中",
+          "label": "19 项静态核对全部命中",
           "pass": true,
           "actual": "failed=无"
         },
@@ -737,6 +813,34 @@
           "label": "默认 kRefreshMs=500，与 setInterval(loadAll, refreshMs()) 一致",
           "pass": true,
           "actual": "kRefreshMs=500"
+        }
+      ]
+    },
+    {
+      "id": "TC-B04-04",
+      "title": "快照 currentTask：待命为 null；普通任务 {id,from,to,stops:[]}；多站点任务带 stops 数组；停表/重置后回 null",
+      "pass": true,
+      "actual": "GET /api/state 的 currentTask 字段：初始待命 null；普通任务 T-001 派发后（PLANNING）{id:\"T-001\", from:{r:0,c:0}, to:{r:0,c:11}, stops:[]}；多站点 M-007（EXECUTING、停靠前）{id:\"M-007\", from:{r:0,c:0}, to:{r:9,c:11}, stops:[{r:9,c:0},{r:0,c:11}]}，同刻 stops={total:2,visited:0}；POST /api/stop 后与 POST /api/reset 后均回 null，无残留。看板据此只画当前任务的 1 个起点 / 按序途经站 / 1 个终点",
+      "checks": [
+        {
+          "label": "待命（空队列）currentTask=null、currentTaskId=null",
+          "pass": true,
+          "actual": "null"
+        },
+        {
+          "label": "普通任务 T-001 运行中：currentTask={id:\"T-001\", from:{0,0}, to:{0,11}, stops:[]}",
+          "pass": true,
+          "actual": "{\"id\":\"T-001\",\"from\":{\"r\":0,\"c\":0},\"to\":{\"r\":0,\"c\":11},\"stops\":[]}"
+        },
+        {
+          "label": "多站点任务 M-007 EXECUTING：currentTask={id:\"M-007\", from:{0,0}, to:{9,11}, stops:[(9,0),(0,11)]}（顺序与录入一致）；快照 stops={total:2, visited:0}",
+          "pass": true,
+          "actual": "{\"id\":\"M-007\",\"from\":{\"r\":0,\"c\":0},\"to\":{\"r\":9,\"c\":11},\"stops\":[{\"r\":9,\"c\":0},{\"r\":0,\"c\":11}]}"
+        },
+        {
+          "label": "stop 后、reset 后 currentTask 均回 null（不残留上一任务）",
+          "pass": true,
+          "actual": "null / null"
         }
       ]
     },
@@ -885,14 +989,14 @@
     },
     {
       "id": "DB-01",
-      "title": "/health：{ok:true, name:\"warehouse-sim\", version:\"1.0.0-rc.1\", db:\"ok\"}",
+      "title": "/health：{ok:true, name:\"warehouse-sim\", version:\"1.0.0-rc.2\", db:\"ok\"}",
       "pass": true,
-      "actual": "HTTP 200 {\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0-rc.1\",\"db\":\"ok\"}（版本号来自 package.json；db:\"ok\" 表示写库无失败计数）",
+      "actual": "HTTP 200 {\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0-rc.2\",\"db\":\"ok\"}（版本号来自 package.json；db:\"ok\" 表示写库无失败计数）",
       "checks": [
         {
           "label": "返回体与预期逐字段一致",
           "pass": true,
-          "actual": "{\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0-rc.1\",\"db\":\"ok\"}"
+          "actual": "{\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0-rc.2\",\"db\":\"ok\"}"
         }
       ]
     },
@@ -966,7 +1070,7 @@
         {
           "label": "runs 长度 1、id=1、mode manual、roundsDone 1/1、stopReason QUEUE_EMPTY、completedCount 10",
           "pass": true,
-          "actual": "{\"id\":1,\"mode\":\"manual\",\"algorithm\":\"bfs\",\"roundsPlanned\":1,\"roundsDone\":1,\"startedAt\":\"2026-12-28T10:50:37.404Z\",\"endedAt\":\"2026-12-28T10:50:37.809Z\",\"stopReason\":\"QUEUE_EMPTY\",\"completedCount\":10,\"failedCount\":0,\"abortedCount\":0}"
+          "actual": "{\"id\":1,\"mode\":\"manual\",\"algorithm\":\"bfs\",\"roundsPlanned\":1,\"roundsDone\":1,\"startedAt\":\"2026-12-28T15:53:41.331Z\",\"endedAt\":\"2026-12-28T15:53:41.751Z\",\"stopReason\":\"QUEUE_EMPTY\",\"completedCount\":10,\"failedCount\":0,\"abortedCount\":0}"
         }
       ]
     },
@@ -1002,7 +1106,7 @@
         {
           "label": "taskId=T-001 → total 1、T-001 DONE ticks 15 pathPoints 12",
           "pass": true,
-          "actual": "{\"id\":1,\"runId\":1,\"taskId\":\"T-001\",\"status\":\"DONE\",\"ticks\":15,\"pathPoints\":12,\"waitTicks\":0,\"reason\":null,\"algorithm\":\"bfs\",\"createdAt\":\"2026-12-28T10:50:37.442Z\"}"
+          "actual": "{\"id\":1,\"runId\":1,\"taskId\":\"T-001\",\"status\":\"DONE\",\"ticks\":15,\"pathPoints\":12,\"waitTicks\":0,\"reason\":null,\"algorithm\":\"bfs\",\"createdAt\":\"2026-12-28T15:53:41.372Z\"}"
         },
         {
           "label": "8 组非法参数全部 400 INVALID_QUERY",
@@ -1146,9 +1250,9 @@
           "actual": "{\"a\":[\"T-AFTER\"],\"q\":1}"
         },
         {
-          "label": "/health → {ok:true, name:\"warehouse-sim\", version:\"1.0.0-rc.1\", db:\"error\"}",
+          "label": "/health → {ok:true, name:\"warehouse-sim\", version:\"1.0.0-rc.2\", db:\"error\"}",
           "pass": true,
-          "actual": "{\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0-rc.1\",\"db\":\"error\"}"
+          "actual": "{\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0-rc.2\",\"db\":\"error\"}"
         },
         {
           "label": "4 个历史接口全部 500 {ok:false, reason:\"DB_ERROR\"}",

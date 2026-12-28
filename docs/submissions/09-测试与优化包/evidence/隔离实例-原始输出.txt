@@ -1,9 +1,9 @@
 # 提交09 回归自测 · 隔离实例原始输出
-# 生成时间（UTC）: 2026-12-28T10:50:26.861Z ｜ 被测版本: 1.0.0-rc.1 ｜ Node: v22.23.4 ｜ 平台: win32 10.0.26300
+# 生成时间（UTC）: 2026-12-28T15:53:31.063Z ｜ 被测版本: 1.0.0-rc.2 ｜ Node: v22.23.4 ｜ 平台: win32 10.0.26300
 # 实例: createApp({ dbPath: 临时文件库, config: { ...CONFIG, kStepMs: 1000 } })，listen 后 clearInterval(app.locals.timer)，用 POST /api/step 手动推进
 # 记录约定: 「>」请求行、「<」响应（/api/state 显示精简摘要；长响应截断并标注）
 
-########## 会话 s1-queue：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-FMPye3/s1-queue.db ｜ 端口 3415 ##########
+########## 会话 s1-queue：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-jL5Jcu/s1-queue.db ｜ 端口 3415 ##########
 
 ========== TC-B01-01 载入示例任务：12 条去重为 10 条 ==========
 > POST /api/tasks/load-sample
@@ -84,7 +84,43 @@
   [PASS] /api/auto → 409 QUEUE_EMPTY → 409 QUEUE_EMPTY
   [PASS] state.running=false、stopReason=null → running=false stopReason=null
 
-########## 会话 s2-path：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-FMPye3/s2-path.db ｜ 端口 3416 ##########
+========== TC-B01-09 load-sample 可选 sample：缺省仍 12→10；{sample:"multistop"} 载入 3 条带 stops 且重复再载入全判重；非法 sample → 400 INVALID_SAMPLE ==========
+> POST /api/tasks/load-sample
+< 200 {"ok":true,"added":["T-001","T-002","T-003","T-004","T-006","T-007","T-008","T-009","T-010","T-011"],"duplicates":[{"index":4,"id":"T-005","reason":"DUPLICATE","duplicateOf":"T-003","upgraded":false},{"index":11,"id":"T-012","reason":"DUPLICATE","duplicateOf":"T-001","upgraded":false}],"rejected":[],"queueSize":10}
+> POST /api/tasks/load-sample body={"sample":"multistop"}
+< 200 {"ok":true,"sample":"multistop","added":["M-001","M-002","M-003"],"duplicates":[],"rejected":[],"queueSize":13}
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":13,"carrier":null,"pathPoints":0,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":["T-001:high","T-003:high","T-010:high","M-001:high","T-002:normal","T-006:normal","T-008:normal","T-011:normal","M-002:normal","T-004:low","T-007:low","T-009:low","M-003:low"],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["TASK_ENQUEUED:任务 M-001 入队（high）","TASK_ENQUEUED:任务 M-002 入队（normal）","TASK_ENQUEUED:任务 M-003 入队（low）"]}
+> POST /api/tasks/load-sample body={"sample":"multistop"}
+< 200 {"ok":true,"sample":"multistop","added":[],"duplicates":[{"index":0,"id":"M-001","reason":"DUPLICATE","duplicateOf":"M-001","upgraded":false},{"index":1,"id":"M-002","reason":"DUPLICATE","duplicateOf":"M-002","upgraded":false},{"index":2,"id":"M-003","reason":"DUPLICATE","duplicateOf":"M-003","upgraded":false}],"rejected":[],"queueSize":13}
+> POST /api/tasks/load-sample body={"sample":"nope"}
+< 400 {"ok":false,"reason":"INVALID_SAMPLE","message":"sample 只能是 'default' 或 'multistop'"}
+  [PASS] 缺省 load-sample 与原有行为一致：added 10、duplicates 2、rejected 0、queueSize 10 → {"a":10,"d":2,"q":10}
+  [PASS] {sample:"multistop"} → 200 sample="multistop"、added=["M-001","M-002","M-003"]、rejected=[]、queueSize=13 → {"sample":"multistop","added":["M-001","M-002","M-003"],"q":13}
+  [PASS] 合并队列 13 条按优先级+录入序：M-001(high, 第 4 位)、M-002(normal, 第 9 位)、M-003(low, 第 13 位)；M-001.stops=[(9,0),(0,11)] → T-001,T-003,T-010,M-001,T-002,T-006,T-008,T-011,M-002,T-004,T-007,T-009,M-003
+  [PASS] 再次 {sample:"multistop"} → added=[]、duplicates 3 条（id M-001/M-002/M-003，reason DUPLICATE）、queueSize 仍 13 → ["M-001:DUPLICATE","M-002:DUPLICATE","M-003:DUPLICATE"]
+  [PASS] {sample:"nope"} → 400 {ok:false, reason:"INVALID_SAMPLE", message:"sample 只能是 'default' 或 'multistop'"}，队列不变（13） → 400 INVALID_SAMPLE sample 只能是 'default' 或 'multistop'
+
+========== TC-B01-10 {sample:"multistop", cancel:true} 取消载入：只移除未派发的多站点任务、普通任务保留、重复取消幂等、运行中的当前多站点任务不受影响 ==========
+> POST /api/tasks/load-sample body={"sample":"multistop","cancel":true}
+< 200 {"ok":true,"sample":"multistop","canceled":true,"removed":["M-001","M-002","M-003"],"queueSize":10}
+> POST /api/tasks/load-sample body={"sample":"multistop","cancel":true}
+< 200 {"ok":true,"sample":"multistop","canceled":true,"removed":[],"queueSize":10}
+  [PASS] 取消载入 → 200 {ok:true, sample:"multistop", canceled:true, removed:["M-001","M-002","M-003"], queueSize:10} → {"ok":true,"sample":"multistop","canceled":true,"removed":["M-001","M-002","M-003"],"queueSize":10}
+  [PASS] 取消后队列 10 条、全部为普通任务（无 stops）；重复取消幂等：removed=[]、queueSize 仍 10 → q=10 c2.removed=[]
+> POST /api/tasks/load-sample body={"sample":"multistop","cancel":true}
+< 200 {"ok":true,"sample":"multistop","canceled":true,"removed":["M-002","M-003"],"queueSize":0}
+> GET /api/state
+< 200 {"tick":2,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"M-001","progress":{"done":1,"total":39},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":{"r":0,"c":0},"pathPoints":39,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["RUN_STARTED:开始运行（手动，算法 bfs）","DISPATCHED:派发任务 M-001：(0,0) → (9,11)，途经 2 站：(9,0)→(0,11)","PLAN_OK:规划成功：38 步 / 39 个路径点（bfs，途经 2 站）"]}
+> GET /api/history/records?taskId=M-001&limit=1
+< 200 {"ok":true,"total":1,"limit":1,"offset":0,"records":[{"id":1,"runId":1,"taskId":"M-001","status":"DONE","ticks":46,"pathPoints":39,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:31.490Z"}]}
+> GET /api/history/records?taskId=M-002
+< 200 {"ok":true,"total":0,"limit":20,"offset":0,"records":[]}
+  [PASS] tick2 时 M-001 执行中（currentTaskId="M-001"、EXECUTING）；取消只移除队列中的 M-002 / M-003 → {"removed":["M-002","M-003"],"q":0}
+  [PASS] 取消瞬间当前任务不变：currentTaskId="M-001"、EXECUTING、queueSize=0 → {"task":"M-001","state":"EXECUTING","q":0}
+  [PASS] M-001 继续跑完：completedCount=1、stopReason=QUEUE_EMPTY；记录 M-001 DONE/ticks=46/pathPoints=39；M-002 无记录（被取消未执行） → {"comp":1,"stop":"QUEUE_EMPTY","rec":{"s":"DONE","t":46,"p":39},"m2":0}
+
+########## 会话 s2-path：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-jL5Jcu/s2-path.db ｜ 端口 3416 ##########
 
 ========== TC-B05-01 GET /api/config 返回 8 个常量 + 当前算法（默认 bfs） ==========
 > GET /api/config
@@ -121,7 +157,7 @@
 > GET /api/state
 < 200 {"tick":2,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"astar","currentTaskId":"T-001","progress":{"done":1,"total":12},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":{"r":0,"c":0},"pathPoints":12,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["RUN_STARTED:开始运行（手动，算法 astar）","DISPATCHED:派发任务 T-001：(0,0) → (0,11)","PLAN_OK:规划成功：11 步 / 12 个路径点（astar）"]}
 > GET /api/history/records?taskId=T-001&limit=1
-< 200 {"ok":true,"total":2,"limit":1,"offset":0,"records":[{"id":2,"runId":2,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"astar","createdAt":"2026-12-28T10:50:27.215Z"}]}
+< 200 {"ok":true,"total":2,"limit":1,"offset":0,"records":[{"id":2,"runId":2,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"astar","createdAt":"2026-12-28T15:53:31.600Z"}]}
   [PASS] POST /api/config {algorithm:"astar"} → algorithm=astar；kPlanner 默认值仍 bfs → astar / kPlanner=bfs
   [PASS] A* 规划 T-001：12 点、EXECUTING，状态算法字段 astar → state=EXECUTING len=12 algo=astar
   [PASS] PLAN_OK 消息标注（astar），历史记录 algorithm=astar、ticks=15、pathPoints=12 → 规划成功：11 步 / 12 个路径点（astar） / rec=astar,15,12
@@ -139,7 +175,7 @@
 > GET /api/state
 < 200 {"tick":2,"running":false,"stopReason":"QUEUE_EMPTY","state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":1,"abortedCount":0,"queueSize":0,"carrier":null,"pathPoints":0,"obstacles":[],"lastError":{"taskId":"T-BAD","code":"BLOCKED_START"},"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":1,"done":0,"failed":1,"aborted":0,"totalTicks":2,"totalMs":2000,"avgMs":2000,"maxMs":2000,"minMs":2000},"lastEvents":["DISPATCHED:派发任务 T-BAD：(1,1) → (0,11)","PLAN_FAILED:规划失败：BLOCKED_START","RUN_STOPPED:停止运行：QUEUE_EMPTY"]}
 > GET /api/history/records?limit=1
-< 200 {"ok":true,"total":3,"limit":1,"offset":0,"records":[{"id":3,"runId":3,"taskId":"T-BAD","status":"FAILED","ticks":2,"pathPoints":0,"waitTicks":0,"reason":"BLOCKED_START","algorithm":"bfs","createdAt":"2026-12-28T10:50:27.234Z"}]}
+< 200 {"ok":true,"total":3,"limit":1,"offset":0,"records":[{"id":3,"runId":3,"taskId":"T-BAD","status":"FAILED","ticks":2,"pathPoints":0,"waitTicks":0,"reason":"BLOCKED_START","algorithm":"bfs","createdAt":"2026-12-28T15:53:31.621Z"}]}
   [PASS] 起点 (1,1) 为货架但任务可入队（added=["T-BAD"]） → ["T-BAD"]
   [PASS] tick1 PLANNING；tick2 回 IDLE，lastError={taskId:"T-BAD", code:"BLOCKED_START"} → tick1=PLANNING/规划 tick2=IDLE lastError={"taskId":"T-BAD","code":"BLOCKED_START"}
   [PASS] failedCount=1、completedCount=0、currentTaskId=null、running=false、stopReason=QUEUE_EMPTY → 1/QUEUE_EMPTY
@@ -159,7 +195,7 @@
 > GET /api/state
 < 200 {"tick":2,"running":false,"stopReason":"QUEUE_EMPTY","state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":1,"abortedCount":0,"queueSize":0,"carrier":null,"pathPoints":0,"obstacles":[{"r":0,"c":10},{"r":1,"c":11}],"lastError":{"taskId":"T-NOPATH","code":"NO_PATH"},"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":1,"done":0,"failed":1,"aborted":0,"totalTicks":2,"totalMs":2000,"avgMs":2000,"maxMs":2000,"minMs":2000},"lastEvents":["DISPATCHED:派发任务 T-NOPATH：(0,0) → (0,11)","PLAN_FAILED:规划失败：NO_PATH","RUN_STOPPED:停止运行：QUEUE_EMPTY"]}
 > GET /api/history/records?limit=1
-< 200 {"ok":true,"total":4,"limit":1,"offset":0,"records":[{"id":4,"runId":4,"taskId":"T-NOPATH","status":"FAILED","ticks":2,"pathPoints":0,"waitTicks":0,"reason":"NO_PATH","algorithm":"bfs","createdAt":"2026-12-28T10:50:27.254Z"}]}
+< 200 {"ok":true,"total":4,"limit":1,"offset":0,"records":[{"id":4,"runId":4,"taskId":"T-NOPATH","status":"FAILED","ticks":2,"pathPoints":0,"waitTicks":0,"reason":"NO_PATH","algorithm":"bfs","createdAt":"2026-12-28T15:53:31.641Z"}]}
   [PASS] 障碍 (0,10) 与 (1,11) 添加成功（obstacles 2 个） → [{"r":0,"c":10},{"r":1,"c":11}]
   [PASS] tick2 回 IDLE，lastError={taskId:"T-NOPATH", code:"NO_PATH"}、failedCount=1 → {"taskId":"T-NOPATH","code":"NO_PATH"}
   [PASS] 历史记录 T-NOPATH FAILED、ticks=2、pathPoints=0、reason=NO_PATH → {"s":"FAILED","t":2,"p":0,"r":"NO_PATH"}
@@ -191,27 +227,28 @@
   [PASS] CONFIG 与 default.json 逐键相等（12/12） → CONFIG keys=12
   文件：{"kPort":3000,"kCellSize":0.6,"kCruiseSpeed":0.6,"kStepMs":1000,"kDwellTicks":2,"kQueueCapacity":50,"kRefreshMs":500,"kPlanner":"bfs","kEventsKeep":50,"kDbPath":"data/runtime/warehouse.db","kHistoryLimit":20,"kHistoryMax":200}
 
-========== TC-B05-03 基准测定复跑 3 次：plan/tick/落库开销均远小于 kStepMs=1000 ms，记录波动范围 ==========
-  [PASS] 3 个原始文件均存在且来自 commit 254b629 → [{"meanPlan":0.0134,"meanTick":0.0026,"ev":0.5325,"rec":0.4825,"commitOk":true},{"meanPlan":0.0114,"meanTick":0.0028,"ev":0.4857,"rec":0.4805,"commitOk":true},{"meanPlan":0.0126,"meanTick":0.0039,"ev":0.4809,"rec":0.58,"commitOk":true}]
-  [PASS] plan 单次均值：0.0134 / 0.0114 / 0.0126 ms（范围 0.0114~0.0134） → 0.0134 / 0.0114 / 0.0126
-  [PASS] tick 单次均值：0.0026 / 0.0028 / 0.0039 ms（范围 0.0026~0.0039） → 0.0026 / 0.0028 / 0.0039
-  [PASS] insertEvent：0.5325 / 0.4857 / 0.4809 ms；insertRecord：0.4825 / 0.4805 / 0.5800 ms → 0.5325/0.4857/0.4809 ; 0.4825/0.4805/0.58
-  [PASS] 全部指标最大值 0.58 ms < 0.1% × kStepMs（1 ms），远小于 1000 ms 步进 → max=0.58
-  plan=0.0134/0.0114/0.0126 tick=0.0026/0.0028/0.0039 event=0.5325/0.4857/0.4809 record=0.4825/0.4805/0.58
+========== TC-B05-03 基准测定复跑 3 次（rc.2 基线）：plan/tick/落库开销均远小于 kStepMs=1000 ms，数值与原始输出一致 ==========
+  [PASS] 3 个原始文件均存在且 commit 均为 de44f41（1.0.0-rc.2，工作区干净无「未提交改动」标记） → ["de44f41","de44f41","de44f41"]
+  [PASS] plan() 三次单次均值 0.0095 / 0.0124 / 0.01 ms：3 次同量级且均 < 1 ms → 0.0095 / 0.0124 / 0.01
+  [PASS] tick() 三次单次均值 0.0029 / 0.004 / 0.0033 ms：3 次同量级且均 < 1 ms → 0.0029 / 0.004 / 0.0033
+  [PASS] insertEvent 0.3927 / 0.3799 / 0.3754 ms；insertRecord 0.4068 / 0.4173 / 0.4024 ms：3 次同量级且均 < 1 ms → 0.3927/0.3799/0.3754 ; 0.4068/0.4173/0.4024
+  [PASS] 全部指标最大值 0.4173 ms < 1 ms（kStepMs=1000 ms 的 0.1%），远小于 1000 ms 步进 → max=0.4173
+  plan=0.0095/0.0124/0.01 tick=0.0029/0.004/0.0033 event=0.3927/0.3799/0.3754 record=0.4068/0.4173/0.4024 max=0.4173
 
-========== TC-B05-04 双算法对比复跑 3 次：路径总长 417 一致、explored 少 74.1%、成功率 100% ==========
-  [PASS] 3 次对比均 6 行结果（BFS/A* 各 3 轮）成功 50/50、路径总长 417 → [6,6,6]
-  [PASS] explored：BFS 39.66 / A* 10.26、A* 少 74.1%（3 次一致） → ["39.6600/10.2600","39.6600/10.2600","39.6600/10.2600"]
-  [PASS] 平均 costMs BFS 0.0386 / 0.0736 / 0.0390；A* 0.0181 / 0.0676 / 0.0186（每次 A* 都低于 BFS，倍率 0.47 / 0.92 / 0.48 波动） → ["0.0386/0.0181","0.0736/0.0676","0.039/0.0186"]
+========== TC-B05-04 双算法对比复跑 3 次（rc.2 基线）：路径总长 417 一致、explored 少 74.1%、成功率 100% ==========
+  [PASS] 3 次对比均 6 行结果（BFS/A* 各 3 轮）成功 50/50、路径总长 417，commit 均为 de44f41 → [[6,"de44f41"],[6,"de44f41"],[6,"de44f41"]]
+  [PASS] explored：BFS 39.6600 / A* 10.2600、A* 少 74.1%（3 次一致） → ["39.6600/10.2600","39.6600/10.2600","39.6600/10.2600"]
+  [PASS] 平均 costMs：BFS 0.0257 / 0.0334 / 0.0280；A* 0.0106 / 0.0151 / 0.0203（每次 A* 都低于 BFS，倍率 0.41× / 0.45× / 0.72× 波动） → ["0.0257/0.0106","0.0334/0.0151","0.028/0.0203"]
+  [PASS] 3 次成功率均 150/150（100%）、路径总长均 417 → 3/3 一致
 
 ========== TC-DOC-02 README 与实现一致性静态核对（脚本/路由/常量/文档链接） ==========
-  [PASS] npm scripts 含 start/test/sim/compare 且目标文件存在 → {"start":"node src/server.js","test":"node --test \"tests/*.test.js\"","sim":"node scripts/measure-baseline.js","compare":"node scripts/compare-algorithms.js","demo:multistop":"node scripts/demo-multistop.js"}
+  [PASS] npm scripts 含 start/test/sim/compare/demo:multistop 且目标文件存在 → {"start":"node src/server.js","test":"node --test \"tests/*.test.js\"","sim":"node scripts/measure-baseline.js","compare":"node scripts/compare-algorithms.js","demo:multistop":"node scripts/demo-multistop.js"}
   [PASS] server.js 路由 17 条（含 /health、16 条 /api/*）+ /api 兜底 404 → count=17
   [PASS] README 中引用的 docs/ 文档路径全部存在 → links=33 missing=0
-  [PASS] README 写明「17 条路由」「配置常量（十二个）」「npm test」「npm run sim」「npm run compare」 → 五项关键词均在
-  scripts={"start":"node src/server.js","test":"node --test \"tests/*.test.js\"","sim":"node scripts/measure-baseline.js","compare":"node scripts/compare-algorithms.js","demo:multistop":"node scripts/demo-multistop.js"}; routes=17; docLinks=33; missing=无
+  [PASS] README 写明「17 条路由」「配置常量（十二个）」「npm test」「npm run sim」「npm run compare」「npm run demo:multistop」与当前版本号 → 六项关键词与版本号 1.0.0-rc.2 均在
+  scripts={"start":"node src/server.js","test":"node --test \"tests/*.test.js\"","sim":"node scripts/measure-baseline.js","compare":"node scripts/compare-algorithms.js","demo:multistop":"node scripts/demo-multistop.js"}; routes=17; docLinks=33; missing=无; version=1.0.0-rc.2
 
-########## 会话 s3-exec：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-FMPye3/s3-exec.db ｜ 端口 3417 ##########
+########## 会话 s3-exec：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-jL5Jcu/s3-exec.db ｜ 端口 3417 ##########
 
 ========== TC-B03-01 T-001 单任务逐 tick 状态流转：规划→执行→停靠→完成→待命，共 16 tick（记录 ticks=15） ==========
 > POST /api/tasks body={"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"priority":"high"}
@@ -268,9 +305,9 @@
     t15:DONE(完成) task=T-001 prog=12/12 car=0,11 comp=1 run=true stop=-
     t16:IDLE(待命) task=- prog=0/0 car=0,11 comp=1 run=false stop=QUEUE_EMPTY
 > GET /api/history/records?limit=1
-< 200 {"ok":true,"total":1,"limit":1,"offset":0,"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.373Z"}]}
+< 200 {"ok":true,"total":1,"limit":1,"offset":0,"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:31.765Z"}]}
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":1,"done":1,"failed":0,"aborted":0,"totalTicks":15,"totalMs":15000,"avgMs":15000,"maxMs":15000,"minMs":15000},"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.373Z"}],"runs":[{"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-28T10:50:27.333Z","endedAt":"2026-12-28T10:50:27.379Z","stopReason":"QUEUE_EMPTY","completedCount":1,"failedCount":0,"abortedCount":0}]}
+< 200 {"ok":true,"stats":{"total":1,"done":1,"failed":0,"aborted":0,"totalTicks":15,"totalMs":15000,"avgMs":15000,"maxMs":15000,"minMs":15000},"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:31.765Z"}],"runs":[{"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-28T15:53:31.720Z","endedAt":"2026-12-28T15:53:31.769Z","stopReason":"QUEUE_EMPTY","completedCount":1,"failedCount":0,"abortedCount":0}]}
   [PASS] tick1：PLANNING「规划」、task=T-001、进度 0/0 → {"tick":1,"state":"PLANNING","stateLabel":"规划","task":"T-001","done":0,"total":0,"car":null,"comp":0,"running":true,"stop":null}
   [PASS] tick2~tick12：EXECUTING「执行中」，进度 1/12→11/12，小车 (0,0)→(0,10) 每 tick 走 1 格 → [{"tick":2,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":1,"total":12,"car":"0,0","comp":0,"running":true,"stop":null},{"tick":3,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":2,"total":12,"car":"0,1","comp":0,"running":true,"stop":null},{"tick":4,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":3,"total":12,"car":"0,2","comp":0,"running":true,"stop":null},{"tick":5,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":4,"total":12,"car":"0,3","comp":0,"running":true,"stop":null},{"tick":6,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":5,"total":12,"car":"0,4","comp":0,"running":true,"stop":null},{"tick":7,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":6,"total":12,"car":"0,5","comp":0,"running":true,"stop":null},{"tick":8,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":7,"total":12,"car":"0,6","comp":0,"running":true,"stop":null},{"tick":9,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":8,"total":12,"car":"0,7","comp":0,"running":true,"stop":null},{"tick":10,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":9,"total":12,"car":"0,8","comp":0,"running":true,"stop":null},{"tick":11,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":10,"total":12,"car":"0,9","comp":0,"running":true,"stop":null},{"tick":12,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":11,"total":12,"car":"0,10","comp":0,"running":true,"stop":null}]
   [PASS] tick13~tick14：到达 (0,11) 后停靠 2 tick（进度 12/12，仍 EXECUTING） → [{"tick":13,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":12,"total":12,"car":"0,11","comp":0,"running":true,"stop":null},{"tick":14,"state":"EXECUTING","stateLabel":"执行中","task":"T-001","done":12,"total":12,"car":"0,11","comp":0,"running":true,"stop":null}]
@@ -281,7 +318,7 @@
 > POST /api/run
 < 200 {"ok":true,"running":true}
 > GET /api/history/records?limit=10
-< 200 {"ok":true,"total":11,"limit":10,"offset":0,"records":[{"id":11,"runId":2,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.901Z"},{"id":10,"runId":2,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.847Z"},{"id":9,"runId":2,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.797Z"},{"id":8,"runId":2,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:5…（截断，共 1695 字符）
+< 200 {"ok":true,"total":11,"limit":10,"offset":0,"records":[{"id":11,"runId":2,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.260Z"},{"id":10,"runId":2,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.211Z"},{"id":9,"runId":2,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.165Z"},{"id":8,"runId":2,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:5…（截断，共 1695 字符）
   [PASS] 推进 167 次后自动停：tick=167、running=false、stopReason=QUEUE_EMPTY → tick=167 steps=167 stop=QUEUE_EMPTY
   [PASS] completedCount=10、failedCount=0、abortedCount=0、state=IDLE、queueSize=0、currentTaskId=null → 10/0/0 IDLE
   [PASS] 执行顺序：T-001,T-003,T-010,T-002,T-006,T-008,T-011,T-004,T-007,T-009 → T-001,T-003,T-010,T-002,T-006,T-008,T-011,T-004,T-007,T-009
@@ -291,7 +328,7 @@
 > GET /api/state
 < 200 {"tick":167,"running":false,"stopReason":"QUEUE_EMPTY","state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":10,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":{"r":9,"c":11},"pathPoints":0,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"lastEvents":["DWELL:到达终点，停靠 2 tick","TASK_DONE:任务 T-009 完成，用时 18 tick","RUN_STOPPED:停止运行：QUEUE_EMPTY"]}
 > GET /api/history/records?limit=10
-< 200 {"ok":true,"total":11,"limit":10,"offset":0,"records":[{"id":11,"runId":2,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.901Z"},{"id":10,"runId":2,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.847Z"},{"id":9,"runId":2,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.797Z"},{"id":8,"runId":2,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:5…（截断，共 1695 字符）
+< 200 {"ok":true,"total":11,"limit":10,"offset":0,"records":[{"id":11,"runId":2,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.260Z"},{"id":10,"runId":2,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.211Z"},{"id":9,"runId":2,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.165Z"},{"id":8,"runId":2,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:5…（截断，共 1695 字符）
   [PASS] 各条 ticks：T-001 15、T-003 24、T-010 13、T-002 15、T-006 10、T-008 12、T-011 10、T-004 24、T-007 16、T-009 18（合计 157） → 按完成序=15,24,13,15,10,12,10,24,16,18 合计=157
   [PASS] 会话 stats：{total:10, done:10, failed:0, aborted:0, totalTicks:157, totalMs:157000, avgMs:15700, maxMs:24000, minMs:10000} → {"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000}
   [PASS] 手算 ticks×1000ms 与 stats 逐字段相等 → {"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000}
@@ -323,9 +360,9 @@
 > GET /api/state
 < 200 {"tick":10,"running":false,"stopReason":"ABORTED","state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":1,"queueSize":9,"carrier":{"r":0,"c":8},"pathPoints":0,"obstacles":[],"lastError":{"taskId":"T-001","code":"INTERRUPTED","reason":"ABORTED"},"auto":{"active":false,"round":0,"rounds":0},"queue":["T-003:high","T-010:high","T-002:normal","T-006:normal","T-008:normal","T-011:normal","T-004:low","T-007:low","T-009:low"],"stats":{"total":1,"done":0,"failed":0,"aborted":1,"totalTicks":10,"totalMs":10000,"avgMs":10000,"maxMs":10000,"minMs":10000},"lastEvents":["MOVED:移动到 (0,8)","INTERRUPTED:任务 T-001 被中断：ABORTED","RUN_STOPPED:停止运行：ABORTED"]}
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":13,"done":11,"failed":0,"aborted":2,"totalTicks":183,"totalMs":183000,"avgMs":14076.9231,"maxMs":24000,"minMs":1000},"records":[{"id":13,"runId":4,"taskId":"T-001","status":"ABORTED","ticks":10,"pathPoints":12,"waitTicks":0,"reason":"ABORTED","algorithm":"bfs","createdAt":"2026-12-28T10:50:27.988Z"},{"id":12,"runId":3,"taskId":"T-001","status":"ABORTED","ticks":1,"pathPoints":0,"waitTicks":0,"reason":"MANUAL","algorithm":"bfs","createdAt":"2026-12-28T10:50:27.940Z"},{"id":11,"runId":2,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:27.901Z"},{"id":10,"runId":2,"taskId":"T-007",…（截断，共 3229 字符）
+< 200 {"ok":true,"stats":{"total":13,"done":11,"failed":0,"aborted":2,"totalTicks":183,"totalMs":183000,"avgMs":14076.9231,"maxMs":24000,"minMs":1000},"records":[{"id":13,"runId":4,"taskId":"T-001","status":"ABORTED","ticks":10,"pathPoints":12,"waitTicks":0,"reason":"ABORTED","algorithm":"bfs","createdAt":"2026-12-28T15:53:32.335Z"},{"id":12,"runId":3,"taskId":"T-001","status":"ABORTED","ticks":1,"pathPoints":0,"waitTicks":0,"reason":"MANUAL","algorithm":"bfs","createdAt":"2026-12-28T15:53:32.292Z"},{"id":11,"runId":2,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.260Z"},{"id":10,"runId":2,"taskId":"T-007",…（截断，共 3229 字符）
 > GET /api/history/records?limit=1
-< 200 {"ok":true,"total":13,"limit":1,"offset":0,"records":[{"id":13,"runId":4,"taskId":"T-001","status":"ABORTED","ticks":10,"pathPoints":12,"waitTicks":0,"reason":"ABORTED","algorithm":"bfs","createdAt":"2026-12-28T10:50:27.988Z"}]}
+< 200 {"ok":true,"total":13,"limit":1,"offset":0,"records":[{"id":13,"runId":4,"taskId":"T-001","status":"ABORTED","ticks":10,"pathPoints":12,"waitTicks":0,"reason":"ABORTED","algorithm":"bfs","createdAt":"2026-12-28T15:53:32.335Z"}]}
   [PASS] /api/stop → 200 {ok:true, stopReason:"ABORTED"} → {"ok":true,"stopReason":"ABORTED"}
   [PASS] 停止后：running=false、stopReason=ABORTED、state=IDLE、currentTaskId=null、queueSize=9、abortedCount=1 → {"running":false,"stop":"ABORTED","state":"IDLE","task":null,"q":9,"ab":1}
   [PASS] lastError={taskId:"T-001", code:"INTERRUPTED", reason:"ABORTED"} → {"taskId":"T-001","code":"INTERRUPTED","reason":"ABORTED"}
@@ -341,7 +378,7 @@
 > POST /api/step
 < 200 {"ok":true,"tick":6,"state":"PLANNING","stateLabel":"规划"}
 > GET /api/history/records?limit=10
-< 200 {"ok":true,"total":23,"limit":10,"offset":0,"records":[{"id":23,"runId":5,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:28.466Z"},{"id":22,"runId":5,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:28.413Z"},{"id":21,"runId":5,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:28.365Z"},{"id":20,"runId":5,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10…（截断，共 1709 字符）
+< 200 {"ok":true,"total":23,"limit":10,"offset":0,"records":[{"id":23,"runId":5,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.789Z"},{"id":22,"runId":5,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.737Z"},{"id":21,"runId":5,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.695Z"},{"id":20,"runId":5,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15…（截断，共 1709 字符）
   [PASS] /api/interrupt → 200 lastError={taskId:"T-001", code:"INTERRUPTED", reason:"MANUAL"} → {"taskId":"T-001","code":"INTERRUPTED","reason":"MANUAL"}
   [PASS] 中断瞬间：state=IDLE、currentTaskId=null、running 保持 true、queueSize=9、abortedCount=1 → {"state":"IDLE","task":null,"running":true,"q":9,"ab":1}
   [PASS] 下一 tick（tick6）派发下一任务 T-003（不重试 T-001）→ state=PLANNING、currentTaskId=T-003 → tick=6 PLANNING T-003
@@ -368,11 +405,11 @@
 < 200 {"tick":6,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","progress":{"done":1,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":{"r":0,"c":2},"pathPoints":20,"obstacles":[{"r":0,"c":3}],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["YIELD_START:下一步 (0,3) 被占用，进入避让","REPLANNED:重规划成功：19 步 / 20 个路径点","YIELD_END:避让结束，恢复执行"]}
   tick6 新路径（20 点）：(0,2)→(0,1)→(0,0)→(1,0)→(2,0)→(3,0)→(3,1)→(3,2)→(3,3)→(3,4)→(3,5)→(3,6)→(2,6)→(1,6)→(0,6)→(0,7)→(0,8)→(0,9)→(0,10)→(0,11)
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":25,"done":21,"failed":1,"aborted":3,"totalTicks":359,"totalMs":359000,"avgMs":14360,"maxMs":27000,"minMs":1000},"records":[{"id":25,"runId":7,"taskId":"T-001","status":"DONE","ticks":27,"pathPoints":20,"waitTicks":2,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:28.562Z"},{"id":24,"runId":6,"taskId":"T-BAD","status":"FAILED","ticks":2,"pathPoints":0,"waitTicks":0,"reason":"BLOCKED_START","algorithm":"bfs","createdAt":"2026-12-28T10:50:28.488Z"},{"id":23,"runId":5,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:28.466Z"},{"id":22,"runId":5,"taskId":"T-007","status…（截断，共 5091 字符）
+< 200 {"ok":true,"stats":{"total":25,"done":21,"failed":1,"aborted":3,"totalTicks":359,"totalMs":359000,"avgMs":14360,"maxMs":27000,"minMs":1000},"records":[{"id":25,"runId":7,"taskId":"T-001","status":"DONE","ticks":27,"pathPoints":20,"waitTicks":2,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.880Z"},{"id":24,"runId":6,"taskId":"T-BAD","status":"FAILED","ticks":2,"pathPoints":0,"waitTicks":0,"reason":"BLOCKED_START","algorithm":"bfs","createdAt":"2026-12-28T15:53:32.808Z"},{"id":23,"runId":5,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.789Z"},{"id":22,"runId":5,"taskId":"T-007","status…（截断，共 5091 字符）
 > GET /api/history/events?limit=200&runId=7
-< 200 {"ok":true,"events":[{"id":405,"runId":7,"seq":3,"tick":0,"type":"RUN_STARTED","taskId":null,"message":"开始运行（手动，算法 bfs）","createdAt":"2026-12-28T10:50:28.498Z"},{"id":406,"runId":7,"seq":4,"tick":1,"type":"DISPATCHED","taskId":"T-001","message":"派发任务 T-001：(0,0) → (0,11)","createdAt":"2026-12-28T10:50:28.499Z"},{"id":407,"runId":7,"seq":5,"tick":2,"type":"PLAN_OK","taskId":"T-001","message":"规划成功：11 步 / 12 个路径点（bfs）","createdAt":"2026-12-28T10:50:28.500Z"},{"id":408,"runId":7,"seq":6,"tick":3,"type":"MOVED","taskId":"T-001","message":"移动到 (0,1)","createdAt":"2026-12-28T10:50:28.501Z"},{"id":409,"runId":7,"seq":7,"tick":4,"type":"MOVED","taskId":"T-001","message":"移动到 (0,2)","createdAt":"2026…（截断，共 4109 字符）
+< 200 {"ok":true,"events":[{"id":405,"runId":7,"seq":3,"tick":0,"type":"RUN_STARTED","taskId":null,"message":"开始运行（手动，算法 bfs）","createdAt":"2026-12-28T15:53:32.816Z"},{"id":406,"runId":7,"seq":4,"tick":1,"type":"DISPATCHED","taskId":"T-001","message":"派发任务 T-001：(0,0) → (0,11)","createdAt":"2026-12-28T15:53:32.817Z"},{"id":407,"runId":7,"seq":5,"tick":2,"type":"PLAN_OK","taskId":"T-001","message":"规划成功：11 步 / 12 个路径点（bfs）","createdAt":"2026-12-28T15:53:32.819Z"},{"id":408,"runId":7,"seq":6,"tick":3,"type":"MOVED","taskId":"T-001","message":"移动到 (0,1)","createdAt":"2026-12-28T15:53:32.820Z"},{"id":409,"runId":7,"seq":7,"tick":4,"type":"MOVED","taskId":"T-001","message":"移动到 (0,2)","createdAt":"2026…（截断，共 4109 字符）
 > GET /api/history/records?limit=1
-< 200 {"ok":true,"total":25,"limit":1,"offset":0,"records":[{"id":25,"runId":7,"taskId":"T-001","status":"DONE","ticks":27,"pathPoints":20,"waitTicks":2,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:28.562Z"}]}
+< 200 {"ok":true,"total":25,"limit":1,"offset":0,"records":[{"id":25,"runId":7,"taskId":"T-001","status":"DONE","ticks":27,"pathPoints":20,"waitTicks":2,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:32.880Z"}]}
   [PASS] tick4 后小车在 (0,2)，加障碍 (0,3) → 200 obstacles=[{r:0,c:3}] → {"ok":true,"obstacles":[{"r":0,"c":3}]}
   [PASS] tick5 进入避让：state=AVOIDING「避让」、小车停在 (0,2)、path 仍 12 点、事件 YIELD_START「下一步 (0,3) 被占用，进入避让」 → AVOIDING YIELD_START 下一步 (0,3) 被占用，进入避让
   [PASS] tick6 重规划成功恢复执行：state=EXECUTING、path 20 点（19 步），事件 REPLANNED「重规划成功：19 步 / 20 个路径点」+ YIELD_END → 20 点 (0,2)→(0,1)→(0,0)→(1,0)→(2,0)→(3,0)→(3,1)→(3,2 ev=REPLANNED,YIELD_END
@@ -396,7 +433,7 @@
   [PASS] remove (3,2) 两次 → 均 200，第一次移除、第二次幂等（剩 2 个） → [{"r":0,"c":3},{"r":3,"c":1}]
   [PASS] reset 后 obstacles=[]、state=IDLE、tick=0、queueSize=0、events 仅 1 条 RESET → {"ob":[],"tick":0,"ev":["RESET"]}
 
-########## 会话 s4-dash：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-FMPye3/s4-dash.db ｜ 端口 3418 ##########
+########## 会话 s4-dash：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-jL5Jcu/s4-dash.db ｜ 端口 3418 ##########
 
 ========== TC-B04-01 看板页面与静态资源：GET / 200、关键元素与按钮齐全、app.js 可访问 ==========
 > GET /
@@ -407,7 +444,7 @@
 *{box-sizing:border-box}body{margin:0;background:#eff3f8;color:#172942;font:14px "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
 header{background:#12243d;color:white}main,header div{width:min(1260px,94%);margin:auto}
 header div,.row,nav,footer{display:flex;align-items:center;gap:12px}header div{height:68px}header b{font-size:20px}header span{color:#b7c7dc}time{font:15px monospace}small,footer{font-size:13px;color:#64758b}
-.push{margin-left:auto}section,nav{background:white;border:1px solid #dfe6ef;border-radius:14px;b…（截断，共 8532 字符）
+.push{margin-left:auto}section,nav{background:white;border:1px solid #dfe6ef;border-radius:14px;b…（截断，共 9489 字符）
 > GET /app.js
 < 200 // src/public/app.js — 调度看板前端（D 段 + DB-07）
 // 数据流：每 kRefreshMs 轮询 Promise.all([GET /api/state, GET /api/history]) → 整页重绘；
@@ -429,10 +466,11 @@ const PRIORITY_TEXT = { high: '高', normal: '中', low: '低' };
 const STATUS_TEXT = { DONE: '完成', FAILED: '失败', ABORTED: '中断' };
 const STOP_TEXT = { QUEUE_EMPTY: '队列空', ROUNDS_DONE: '轮满', ABORTED: '中止' };
 
-const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截断，共 13739 字符）
+const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截断，共 16873 字符）
   [PASS] GET / → 200、Content-Type text/html、标题「智慧仓储 · 调度看板」 → 200 text/html; charset=utf-8
-  [PASS] 15 个关键元素 id 全部存在：line1/line2/load/run/step/interrupt/reset/rounds/auto/algo/history-clear/map/history/state/msg → missing=无
-  [PASS] GET /app.js → 200 且引用 /api/state、/api/history、/api/config → 200 len=13739
+  [PASS] 17 个关键元素 id 全部存在：line1/line2/load/load-multi/run/step/interrupt/reset/rounds/auto/algo/history-clear/map/history/state/msg/queue-mode → missing=无
+  [PASS] 页面含新增提示与图例：「点通道空格可加 / 删动态障碍」、图例「途经站」、按钮「载入多站点」 → 三处文案均在
+  [PASS] GET /app.js → 200 且引用 /api/state、/api/history、/api/config → 200 len=16873
 
 ========== TC-B04-02 看板两行文本与同一刻 /api/state 逐字一致（5 个冻结状态，无头 Chrome 实渲染 DOM） ==========
   [DOM 状态1 初始待命（空队列）] 页面渲染：{"line1":"当前任务：— ｜ 状态：待命","line2":"进度：0/0 个路径点 ｜ 累计完成：0","state":"待命","size":"0 / 50"}
@@ -455,11 +493,23 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
   [PASS] 状态6 完成后回待命并停表：DOM 文本与同一刻快照逐字一致（line1 / line2 / state / size） → {"line1":"当前任务：— ｜ 状态：待命","line2":"进度：0/0 个路径点 ｜ 累计完成：1","state":"待命","size":"0 / 50"}
 
 ========== TC-B04-03 看板轮询与按钮接线静态核对（每 kRefreshMs 拉取 /api/state + /api/history；9 个动作全部映射接口） ==========
-  [PASS] 13 项静态核对全部命中 → failed=无
+  [PASS] 19 项静态核对全部命中 → failed=无
   [PASS] 默认 kRefreshMs=500，与 setInterval(loadAll, refreshMs()) 一致 → kRefreshMs=500
+
+========== TC-B04-04 快照 currentTask：待命为 null；普通任务 {id,from,to,stops:[]}；多站点任务带 stops 数组；停表/重置后回 null ==========
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"pathPoints":0,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["RESET:已重置：清空任务、记录、事件与障碍（历史库不清）"]}
+> GET /api/state
+< 200 {"tick":1,"running":true,"stopReason":null,"state":"PLANNING","stateLabel":"规划","algorithm":"bfs","currentTaskId":"T-001","progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"pathPoints":0,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["TASK_ENQUEUED:任务 T-001 入队（high）","RUN_STARTED:开始运行（手动，算法 bfs）","DISPATCHED:派发任务 T-001：(0,0) → (0,11)"]}
+> GET /api/state
+< 200 {"tick":2,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"M-007","progress":{"done":1,"total":39},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":{"r":0,"c":0},"pathPoints":39,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["RUN_STARTED:开始运行（手动，算法 bfs）","DISPATCHED:派发任务 M-007：(0,0) → (9,11)，途经 2 站：(9,0)→(0,11)","PLAN_OK:规划成功：38 步 / 39 个路径点（bfs，途经 2 站）"]}
+  [PASS] 待命（空队列）currentTask=null、currentTaskId=null → null
+  [PASS] 普通任务 T-001 运行中：currentTask={id:"T-001", from:{0,0}, to:{0,11}, stops:[]} → {"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]}
+  [PASS] 多站点任务 M-007 EXECUTING：currentTask={id:"M-007", from:{0,0}, to:{9,11}, stops:[(9,0),(0,11)]}（顺序与录入一致）；快照 stops={total:2, visited:0} → {"id":"M-007","from":{"r":0,"c":0},"to":{"r":9,"c":11},"stops":[{"r":9,"c":0},{"r":0,"c":11}]}
+  [PASS] stop 后、reset 后 currentTask 均回 null（不残留上一任务） → null / null
   DOM 快照已保存至 C:/Users/25798/Desktop/warehouse-sim/output/evidence-09/dom
 
-########## 会话 s7-e02：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-FMPye3/s7-e02.db ｜ 端口 3421 ##########
+########## 会话 s7-e02：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-jL5Jcu/s7-e02.db ｜ 端口 3421 ##########
 
 ========== TC-E02-01 多站点示例载入（3 条，途经 2/3/4 站）：全部受理，队列按优先级排序且 stops 顺序保留 ==========
 > POST /api/tasks/load-sample
@@ -477,11 +527,11 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 > GET /api/state
 < 200 {"tick":2,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"M-001","progress":{"done":1,"total":39},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":{"r":0,"c":0},"pathPoints":39,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["RUN_STARTED:开始运行（手动，算法 bfs）","DISPATCHED:派发任务 M-001：(0,0) → (9,11)，途经 2 站：(9,0)→(0,11)","PLAN_OK:规划成功：38 步 / 39 个路径点（bfs，途经 2 站）"]}
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":1,"done":1,"failed":0,"aborted":0,"totalTicks":46,"totalMs":46000,"avgMs":46000,"maxMs":46000,"minMs":46000},"records":[{"id":1,"runId":1,"taskId":"M-001","status":"DONE","ticks":46,"pathPoints":39,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:36.160Z"}],"runs":[{"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-28T10:50:36.010Z","endedAt":"2026-12-28T10:50:36.164Z","stopReason":"QUEUE_EMPTY","completedCount":1,"failedCount":0,"abortedCount":0}]}
+< 200 {"ok":true,"stats":{"total":1,"done":1,"failed":0,"aborted":0,"totalTicks":46,"totalMs":46000,"avgMs":46000,"maxMs":46000,"minMs":46000},"records":[{"id":1,"runId":1,"taskId":"M-001","status":"DONE","ticks":46,"pathPoints":39,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:40.033Z"}],"runs":[{"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-28T15:53:39.893Z","endedAt":"2026-12-28T15:53:40.037Z","stopReason":"QUEUE_EMPTY","completedCount":1,"failedCount":0,"abortedCount":0}]}
 > GET /api/history/events?runId=1&limit=200
-< 200 {"ok":true,"events":[{"id":6,"runId":1,"seq":3,"tick":0,"type":"RUN_STARTED","taskId":null,"message":"开始运行（手动，算法 bfs）","createdAt":"2026-12-28T10:50:36.010Z"},{"id":7,"runId":1,"seq":4,"tick":1,"type":"DISPATCHED","taskId":"M-001","message":"派发任务 M-001：(0,0) → (9,11)，途经 2 站：(9,0)→(0,11)","createdAt":"2026-12-28T10:50:36.012Z"},{"id":8,"runId":1,"seq":5,"tick":2,"type":"PLAN_OK","taskId":"M-001","message":"规划成功：38 步 / 39 个路径点（bfs，途经 2 站）","createdAt":"2026-12-28T10:50:36.014Z"},{"id":9,"runId":1,"seq":6,"tick":3,"type":"MOVED","taskId":"M-001","message":"移动到 (1,0)","createdAt":"2026-12-28T10:50:36.017Z"},{"id":10,"runId":1,"seq":7,"tick":4,"type":"MOVED","taskId":"M-001","message":"移动到 (2,0)"…（截断，共 6806 字符）
+< 200 {"ok":true,"events":[{"id":6,"runId":1,"seq":3,"tick":0,"type":"RUN_STARTED","taskId":null,"message":"开始运行（手动，算法 bfs）","createdAt":"2026-12-28T15:53:39.894Z"},{"id":7,"runId":1,"seq":4,"tick":1,"type":"DISPATCHED","taskId":"M-001","message":"派发任务 M-001：(0,0) → (9,11)，途经 2 站：(9,0)→(0,11)","createdAt":"2026-12-28T15:53:39.896Z"},{"id":8,"runId":1,"seq":5,"tick":2,"type":"PLAN_OK","taskId":"M-001","message":"规划成功：38 步 / 39 个路径点（bfs，途经 2 站）","createdAt":"2026-12-28T15:53:39.901Z"},{"id":9,"runId":1,"seq":6,"tick":3,"type":"MOVED","taskId":"M-001","message":"移动到 (1,0)","createdAt":"2026-12-28T15:53:39.904Z"},{"id":10,"runId":1,"seq":7,"tick":4,"type":"MOVED","taskId":"M-001","message":"移动到 (2,0)"…（截断，共 6806 字符）
 > GET /api/history/records?taskId=M-001&limit=1
-< 200 {"ok":true,"total":1,"limit":1,"offset":0,"records":[{"id":1,"runId":1,"taskId":"M-001","status":"DONE","ticks":46,"pathPoints":39,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:36.160Z"}]}
+< 200 {"ok":true,"total":1,"limit":1,"offset":0,"records":[{"id":1,"runId":1,"taskId":"M-001","status":"DONE","ticks":46,"pathPoints":39,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:40.033Z"}]}
   [PASS] 任务受理 added=["M-001"]；tick1 PLANNING；tick2 EXECUTING，路径 39 点、进度 1/39 → t1=PLANNING t2=EXECUTING len=39 prog=1/39
   [PASS] PLAN_OK 消息「规划成功：38 步 / 39 个路径点（bfs，途经 2 站）」；起点 (0,0)、终点 (9,11) → 规划成功：38 步 / 39 个路径点（bfs，途经 2 站） 起={"r":0,"c":0} 终={"r":9,"c":11}
   [PASS] 途中快照 stops={total:2, visited:1}（到达第 1 站停靠中，任务仍为 M-001、EXECUTING） → {"tick":11,"state":"EXECUTING","stops":{"total":2,"visited":1},"progress":{"done":10,"total":39},"currentTaskId":"M-001","carrier":{"r":9,"c":0}}
@@ -494,7 +544,7 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 > GET /api/state
 < 200 {"tick":2,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"astar","currentTaskId":"M-001","progress":{"done":1,"total":39},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":{"r":0,"c":0},"pathPoints":39,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["RUN_STARTED:开始运行（手动，算法 astar）","DISPATCHED:派发任务 M-001：(0,0) → (9,11)，途经 2 站：(9,0)→(0,11)","PLAN_OK:规划成功：38 步 / 39 个路径点（astar，途经 2 站）"]}
 > GET /api/history/records?taskId=M-001&limit=1
-< 200 {"ok":true,"total":2,"limit":1,"offset":0,"records":[{"id":2,"runId":2,"taskId":"M-001","status":"DONE","ticks":46,"pathPoints":39,"waitTicks":0,"reason":null,"algorithm":"astar","createdAt":"2026-12-28T10:50:36.309Z"}]}
+< 200 {"ok":true,"total":2,"limit":1,"offset":0,"records":[{"id":2,"runId":2,"taskId":"M-001","status":"DONE","ticks":46,"pathPoints":39,"waitTicks":0,"reason":null,"algorithm":"astar","createdAt":"2026-12-28T15:53:40.181Z"}]}
   [PASS] 切换 astar 后规划 M-001：路径 39 点，PLAN_OK「规划成功：38 步 / 39 个路径点（astar，途经 2 站）」 → 规划成功：38 步 / 39 个路径点（astar，途经 2 站）
   [PASS] A* 记录：tick46 DONE 快照 stops={2,2}、记录 DONE / ticks=46 / pathPoints=39 / algorithm=astar；与 BFS 完全一致 → {"done":{"tick":46,"stops":{"total":2,"visited":2},"progress":{"done":39,"total":39}},"rec":{"s":"DONE","t":46,"p":39,"a":"astar"}}
 
@@ -506,15 +556,15 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
   [PASS] 6 条非法 stops 全部 rejected（index 0~5，理由 INVALID_TASK），合法 S-OK 入队 → added=["S-OK"] rejected=[{"index":0,"reason":"INVALID_TASK"},{"index":1,"reason":"INVALID_TASK"},{"index":2,"reason":"INVALID_TASK"},{"index":3,"reason":"INVALID_TASK"},{"index":4,"reason":"INVALID_TASK"},{"index":5,"reason":"INVALID_TASK"}]
   [PASS] 队列仅 S-OK，且 stops 原样保留 [{r:9,c:0}] → [{"id":"S-OK","stops":[{"r":9,"c":0}]}]
 
-########## 会话 s8-e01：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-FMPye3/s8-e01.db ｜ 端口 3422 ##########
+########## 会话 s8-e01：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-jL5Jcu/s8-e01.db ｜ 端口 3422 ##########
 
 ========== TC-E01-01 自动调度 2 轮：一键启动、每轮 10 条自动重装、跑完自动停（ROUNDS_DONE，334 tick / 20 条 DONE） ==========
 > POST /api/auto body={"rounds":2}
 < 200 {"ok":true,"running":true,"auto":{"rounds":2,"round":1}}
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":20,"done":20,"failed":0,"aborted":0,"totalTicks":314,"totalMs":314000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":20,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.294Z"},{"id":19,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.248Z"},{"id":18,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.212Z"},{"id":17,"runId":1,"taskId":"T-011","status":"DONE","…（截断，共 3677 字符）
+< 200 {"ok":true,"stats":{"total":20,"done":20,"failed":0,"aborted":0,"totalTicks":314,"totalMs":314000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":20,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.219Z"},{"id":19,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.167Z"},{"id":18,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.125Z"},{"id":17,"runId":1,"taskId":"T-011","status":"DONE","…（截断，共 3677 字符）
 > GET /api/history/records?limit=30
-< 200 {"ok":true,"total":20,"limit":30,"offset":0,"records":[{"id":20,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.294Z"},{"id":19,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.248Z"},{"id":18,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.212Z"},{"id":17,"runId":1,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10…（截断，共 3341 字符）
+< 200 {"ok":true,"total":20,"limit":30,"offset":0,"records":[{"id":20,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.219Z"},{"id":19,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.167Z"},{"id":18,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.125Z"},{"id":17,"runId":1,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15…（截断，共 3341 字符）
   [PASS] POST /api/auto {rounds:2} → 200 {ok:true, running:true, auto:{rounds:2, round:1}} → {"ok":true,"running":true,"auto":{"rounds":2,"round":1}}
   [PASS] 推进 334 次后自动停：tick=334、running=false、stopReason=ROUNDS_DONE、state=IDLE、auto.active=false → steps=334 tick=334 stop=ROUNDS_DONE state=IDLE auto={"active":false,"round":2,"rounds":2}
   [PASS] 30 条以内记录共 20 条 DONE（10 个任务 × 2 轮），stats total=20 done=20 failed=0 aborted=0、totalTicks=314 → {"total":20,"stats":{"total":20,"done":20,"failed":0,"aborted":0,"totalTicks":314,"totalMs":314000,"avgMs":15700,"maxMs":24000,"minMs":10000}}
@@ -528,22 +578,22 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 > GET /api/state
 < 200 {"tick":5,"running":false,"stopReason":"ABORTED","state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":1,"queueSize":9,"carrier":{"r":0,"c":3},"pathPoints":0,"obstacles":[],"lastError":{"taskId":"T-001","code":"INTERRUPTED","reason":"ABORTED"},"auto":{"active":false,"round":1,"rounds":3},"queue":["T-003:high","T-010:high","T-002:normal","T-006:normal","T-008:normal","T-011:normal","T-004:low","T-007:low","T-009:low"],"stats":{"total":1,"done":0,"failed":0,"aborted":1,"totalTicks":5,"totalMs":5000,"avgMs":5000,"maxMs":5000,"minMs":5000},"lastEvents":["INTERRUPTED:任务 T-001 被中断：ABORTED","AUTO_STOPPED:自动调度被中止（ABORTED）","RUN_STOPPED:停止运行：ABORTED"]}
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":21,"done":20,"failed":0,"aborted":1,"totalTicks":319,"totalMs":319000,"avgMs":15190.4762,"maxMs":24000,"minMs":5000},"records":[{"id":21,"runId":2,"taskId":"T-001","status":"ABORTED","ticks":5,"pathPoints":12,"waitTicks":0,"reason":"ABORTED","algorithm":"bfs","createdAt":"2026-12-28T10:50:37.328Z"},{"id":20,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.294Z"},{"id":19,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.248Z"},{"id":18,"runId":1,"taskId":"T-004","statu…（截断，共 3914 字符）
+< 200 {"ok":true,"stats":{"total":21,"done":20,"failed":0,"aborted":1,"totalTicks":319,"totalMs":319000,"avgMs":15190.4762,"maxMs":24000,"minMs":5000},"records":[{"id":21,"runId":2,"taskId":"T-001","status":"ABORTED","ticks":5,"pathPoints":12,"waitTicks":0,"reason":"ABORTED","algorithm":"bfs","createdAt":"2026-12-28T15:53:41.255Z"},{"id":20,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.219Z"},{"id":19,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.167Z"},{"id":18,"runId":1,"taskId":"T-004","statu…（截断，共 3914 字符）
 > GET /api/history/records?limit=1
-< 200 {"ok":true,"total":21,"limit":1,"offset":0,"records":[{"id":21,"runId":2,"taskId":"T-001","status":"ABORTED","ticks":5,"pathPoints":12,"waitTicks":0,"reason":"ABORTED","algorithm":"bfs","createdAt":"2026-12-28T10:50:37.328Z"}]}
+< 200 {"ok":true,"total":21,"limit":1,"offset":0,"records":[{"id":21,"runId":2,"taskId":"T-001","status":"ABORTED","ticks":5,"pathPoints":12,"waitTicks":0,"reason":"ABORTED","algorithm":"bfs","createdAt":"2026-12-28T15:53:41.255Z"}]}
 > GET /api/history/events?runId=2&limit=200
-< 200 {"ok":true,"events":[{"id":347,"runId":2,"seq":14,"tick":0,"type":"RUN_STARTED","taskId":null,"message":"开始运行（自动 3 轮，算法 bfs）","createdAt":"2026-12-28T10:50:37.318Z"},{"id":348,"runId":2,"seq":15,"tick":0,"type":"AUTO_ROUND_START","taskId":null,"message":"自动调度第 1/3 轮开始","createdAt":"2026-12-28T10:50:37.319Z"},{"id":349,"runId":2,"seq":16,"tick":1,"type":"DISPATCHED","taskId":"T-001","message":"派发任务 T-001：(0,0) → (0,11)","createdAt":"2026-12-28T10:50:37.320Z"},{"id":350,"runId":2,"seq":17,"tick":2,"type":"PLAN_OK","taskId":"T-001","message":"规划成功：11 步 / 12 个路径点（bfs）","createdAt":"2026-12-28T10:50:37.322Z"},{"id":351,"runId":2,"seq":18,"tick":3,"type":"MOVED","taskId":"T-001","message":"移动到 (0,…（截断，共 1439 字符）
+< 200 {"ok":true,"events":[{"id":347,"runId":2,"seq":14,"tick":0,"type":"RUN_STARTED","taskId":null,"message":"开始运行（自动 3 轮，算法 bfs）","createdAt":"2026-12-28T15:53:41.243Z"},{"id":348,"runId":2,"seq":15,"tick":0,"type":"AUTO_ROUND_START","taskId":null,"message":"自动调度第 1/3 轮开始","createdAt":"2026-12-28T15:53:41.244Z"},{"id":349,"runId":2,"seq":16,"tick":1,"type":"DISPATCHED","taskId":"T-001","message":"派发任务 T-001：(0,0) → (0,11)","createdAt":"2026-12-28T15:53:41.246Z"},{"id":350,"runId":2,"seq":17,"tick":2,"type":"PLAN_OK","taskId":"T-001","message":"规划成功：11 步 / 12 个路径点（bfs）","createdAt":"2026-12-28T15:53:41.248Z"},{"id":351,"runId":2,"seq":18,"tick":3,"type":"MOVED","taskId":"T-001","message":"移动到 (0,…（截断，共 1439 字符）
   [PASS] POST /api/auto {rounds:3} → 200；推进 5 次后 tick=5、T-001 执行中（progress 4/12）、auto={active:true,round:1,rounds:3} → tick=5 task=T-001 state=EXECUTING auto={"active":true,"round":1,"rounds":3}
   [PASS] POST /api/stop → 200 {ok:true, stopReason:"ABORTED"}；running=false、state=IDLE、auto.active=false、abortedCount=1、lastError={taskId:"T-001",code:"INTERRUPTED",reason:"ABORTED"} → {"stop":{"ok":true,"stopReason":"ABORTED"},"lastError":{"taskId":"T-001","code":"INTERRUPTED","reason":"ABORTED"}}
   [PASS] 剩余 9 条留在队列；记录 T-001 ABORTED（ticks=5、reason=ABORTED）；批次 mode=auto、roundsDone=0、stopReason=ABORTED、completedCount=0、abortedCount=1 → {"q":9,"rec":{"t":"ABORTED","tk":5,"r":"ABORTED"},"run":{"rd":0,"stop":"ABORTED","c":0,"a":1}}
   [PASS] 事件含 AUTO_STOPPED「自动调度被中止（ABORTED）」与 RUN_STOPPED「停止运行：ABORTED」 → AUTO_STOPPED:自动调度被中止（ABORTED） / RUN_STOPPED:停止运行：ABORTED
 
-########## 会话 s6-db：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-FMPye3/s6-db.db ｜ 端口 3419 ##########
+########## 会话 s6-db：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-jL5Jcu/s6-db.db ｜ 端口 3419 ##########
 
-========== DB-01 /health：{ok:true, name:"warehouse-sim", version:"1.0.0-rc.1", db:"ok"} ==========
+========== DB-01 /health：{ok:true, name:"warehouse-sim", version:"1.0.0-rc.2", db:"ok"} ==========
 > GET /health
-< 200 {"ok":true,"name":"warehouse-sim","version":"1.0.0-rc.1","db":"ok"}
-  [PASS] 返回体与预期逐字段一致 → {"ok":true,"name":"warehouse-sim","version":"1.0.0-rc.1","db":"ok"}
+< 200 {"ok":true,"name":"warehouse-sim","version":"1.0.0-rc.2","db":"ok"}
+  [PASS] 返回体与预期逐字段一致 → {"ok":true,"name":"warehouse-sim","version":"1.0.0-rc.2","db":"ok"}
 
 ========== DB-02 入队即落库：载入示例后 tasks 10 行（run_id NULL）、events 12 行、无 runs/records ==========
 > POST /api/tasks/load-sample
@@ -562,32 +612,32 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 
 ========== DB-04 GET /api/history 总览：stats 汇总 + records（最近 20 条，id 倒序）+ runs（最近 10 个，id 倒序） ==========
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.806Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.757Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.712Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
+< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.747Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.703Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.660Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
   [PASS] HTTP 200 ok=true；stats={total:10, done:10, failed:0, aborted:0, totalTicks:157, totalMs:157000, avgMs:15700, maxMs:24000, minMs:10000} → {"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000}
   [PASS] records 长度 10、id 降序 10→1、首条 T-009、字段齐全 → len=10 first=T-009 keys=algorithm,createdAt,id,pathPoints,reason,runId,status,taskId,ticks,waitTicks
-  [PASS] runs 长度 1、id=1、mode manual、roundsDone 1/1、stopReason QUEUE_EMPTY、completedCount 10 → {"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-28T10:50:37.404Z","endedAt":"2026-12-28T10:50:37.809Z","stopReason":"QUEUE_EMPTY","completedCount":10,"failedCount":0,"abortedCount":0}
-  records[0]={"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.806Z"}
-  runs[0]={"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-28T10:50:37.404Z","endedAt":"2026-12-28T10:50:37.809Z","stopReason":"QUEUE_EMPTY","completedCount":10,"failedCount":0,"abortedCount":0}
+  [PASS] runs 长度 1、id=1、mode manual、roundsDone 1/1、stopReason QUEUE_EMPTY、completedCount 10 → {"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-28T15:53:41.331Z","endedAt":"2026-12-28T15:53:41.751Z","stopReason":"QUEUE_EMPTY","completedCount":10,"failedCount":0,"abortedCount":0}
+  records[0]={"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.747Z"}
+  runs[0]={"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-28T15:53:41.331Z","endedAt":"2026-12-28T15:53:41.751Z","stopReason":"QUEUE_EMPTY","completedCount":10,"failedCount":0,"abortedCount":0}
 
 ========== DB-05 GET /api/history/records 分页：limit=2&offset=1 → total 10，返回 id 9、8（T-007、T-004） ==========
 > GET /api/history/records?limit=2&offset=1
-< 200 {"ok":true,"total":10,"limit":2,"offset":1,"records":[{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.757Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.712Z"}]}
+< 200 {"ok":true,"total":10,"limit":2,"offset":1,"records":[{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.703Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.660Z"}]}
   [PASS] total=10、limit=2、offset=1、records=[id 9(T-007), id 8(T-004)] → {"total":10,"ids":[9,8],"t":["T-007","T-004"]}
 > GET /api/history/records?limit=20&offset=9
-< 200 {"ok":true,"total":10,"limit":20,"offset":9,"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.442Z"}]}
+< 200 {"ok":true,"total":10,"limit":20,"offset":9,"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.372Z"}]}
   [PASS] offset=9 → 只剩 1 条（id=1，T-001）；offset=10 → 空数组 → len@9=1
 
 ========== DB-06 历史记录过滤（status / taskId）与非法查询参数 → 400 INVALID_QUERY ==========
 > GET /api/history/records?status=DONE
-< 200 {"ok":true,"total":10,"limit":20,"offset":0,"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.806Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.757Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.712Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50…（截断，共 1694 字符）
+< 200 {"ok":true,"total":10,"limit":20,"offset":0,"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.747Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.703Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.660Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","ticks":10,"pathPoints":7,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53…（截断，共 1694 字符）
 > GET /api/history/records?status=FAILED
 < 200 {"ok":true,"total":0,"limit":20,"offset":0,"records":[]}
 > GET /api/history/records?status=ABORTED
 < 200 {"ok":true,"total":0,"limit":20,"offset":0,"records":[]}
 > GET /api/history/records?taskId=T-001
-< 200 {"ok":true,"total":1,"limit":20,"offset":0,"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.442Z"}]}
+< 200 {"ok":true,"total":1,"limit":20,"offset":0,"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.372Z"}]}
   [PASS] status=DONE → total 10；FAILED → 0；ABORTED → 0 → 10/0/0
-  [PASS] taskId=T-001 → total 1、T-001 DONE ticks 15 pathPoints 12 → {"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.442Z"}
+  [PASS] taskId=T-001 → total 1、T-001 DONE ticks 15 pathPoints 12 → {"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":15,"pathPoints":12,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.372Z"}
 > GET /api/history/records?limit=0
 < 400 {"ok":false,"reason":"INVALID_QUERY","message":"limit 需为 1~200 的整数"}
 > GET /api/history/records?limit=201
@@ -608,10 +658,10 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 
 ========== DB-07 GET /api/history/events：默认 50 条、runId 过滤、按 seq 升序、非法参数 400 ==========
 > GET /api/history/events
-< 200 {"ok":true,"events":[{"id":122,"runId":1,"seq":122,"tick":116,"type":"MOVED","taskId":"T-004","message":"移动到 (1,0)","createdAt":"2026-12-28T10:50:37.685Z"},{"id":123,"runId":1,"seq":123,"tick":117,"type":"MOVED","taskId":"T-004","message":"移动到 (0,0)","createdAt":"2026-12-28T10:50:37.687Z"},{"id":124,"runId":1,"seq":124,"tick":118,"type":"MOVED","taskId":"T-004","message":"移动到 (0,1)","createdAt":"2026-12-28T10:50:37.689Z"},{"id":125,"runId":1,"seq":125,"tick":119,"type":"MOVED","taskId":"T-004","message":"移动到 (0,2)","createdAt":"2026-12-28T10:50:37.691Z"},{"id":126,"runId":1,"seq":126,"tick":120,"type":"MOVED","taskId":"T-004","message":"移动到 (0,3)","createdAt":"2026-12-28T10:50:37.693Z"},{"id…（截断，共 6933 字符）
+< 200 {"ok":true,"events":[{"id":122,"runId":1,"seq":122,"tick":116,"type":"MOVED","taskId":"T-004","message":"移动到 (1,0)","createdAt":"2026-12-28T15:53:41.625Z"},{"id":123,"runId":1,"seq":123,"tick":117,"type":"MOVED","taskId":"T-004","message":"移动到 (0,0)","createdAt":"2026-12-28T15:53:41.628Z"},{"id":124,"runId":1,"seq":124,"tick":118,"type":"MOVED","taskId":"T-004","message":"移动到 (0,1)","createdAt":"2026-12-28T15:53:41.631Z"},{"id":125,"runId":1,"seq":125,"tick":119,"type":"MOVED","taskId":"T-004","message":"移动到 (0,2)","createdAt":"2026-12-28T15:53:41.634Z"},{"id":126,"runId":1,"seq":126,"tick":120,"type":"MOVED","taskId":"T-004","message":"移动到 (0,3)","createdAt":"2026-12-28T15:53:41.637Z"},{"id…（截断，共 6933 字符）
   [PASS] 默认返回 50 条（最近 50 条），seq 连续且严格升序（122→171） → len=50 seq=122→171 asc=true
 > GET /api/history/events?runId=1&limit=200
-< 200 {"ok":true,"events":[{"id":13,"runId":1,"seq":13,"tick":0,"type":"RUN_STARTED","taskId":null,"message":"开始运行（手动，算法 bfs）","createdAt":"2026-12-28T10:50:37.405Z"},{"id":14,"runId":1,"seq":14,"tick":1,"type":"DISPATCHED","taskId":"T-001","message":"派发任务 T-001：(0,0) → (0,11)","createdAt":"2026-12-28T10:50:37.406Z"},{"id":15,"runId":1,"seq":15,"tick":2,"type":"PLAN_OK","taskId":"T-001","message":"规划成功：11 步 / 12 个路径点（bfs）","createdAt":"2026-12-28T10:50:37.408Z"},{"id":16,"runId":1,"seq":16,"tick":3,"type":"MOVED","taskId":"T-001","message":"移动到 (0,1)","createdAt":"2026-12-28T10:50:37.411Z"},{"id":17,"runId":1,"seq":17,"tick":4,"type":"MOVED","taskId":"T-001","message":"移动到 (0,2)","createdAt":"2026…（截断，共 21849 字符）
+< 200 {"ok":true,"events":[{"id":13,"runId":1,"seq":13,"tick":0,"type":"RUN_STARTED","taskId":null,"message":"开始运行（手动，算法 bfs）","createdAt":"2026-12-28T15:53:41.332Z"},{"id":14,"runId":1,"seq":14,"tick":1,"type":"DISPATCHED","taskId":"T-001","message":"派发任务 T-001：(0,0) → (0,11)","createdAt":"2026-12-28T15:53:41.334Z"},{"id":15,"runId":1,"seq":15,"tick":2,"type":"PLAN_OK","taskId":"T-001","message":"规划成功：11 步 / 12 个路径点（bfs）","createdAt":"2026-12-28T15:53:41.338Z"},{"id":16,"runId":1,"seq":16,"tick":3,"type":"MOVED","taskId":"T-001","message":"移动到 (0,1)","createdAt":"2026-12-28T15:53:41.341Z"},{"id":17,"runId":1,"seq":17,"tick":4,"type":"MOVED","taskId":"T-001","message":"移动到 (0,2)","createdAt":"2026…（截断，共 21849 字符）
   [PASS] runId=1&limit=200 → 159 条（seq 13→171 连续），类型计数 DISPATCHED 10 / PLAN_OK 10 / MOVED 117 / DWELL 10 / TASK_DONE 10 / RUN_STARTED 1 / RUN_STOPPED 1 → len=159 counts={"RUN_STARTED":1,"DISPATCHED":10,"PLAN_OK":10,"MOVED":117,"DWELL":10,"TASK_DONE":10,"RUN_STOPPED":1}
 > GET /api/history/events?runId=999
 < 200 {"ok":true,"events":[]}
@@ -628,7 +678,7 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 > GET /api/state
 < 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"pathPoints":0,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":["RESET:已重置：清空任务、记录、事件与障碍（历史库不清）"]}
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.806Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.757Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.712Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
+< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.747Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.703Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.660Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
   [PASS] reset → 200 ok=true；state：tick=0、state=IDLE、queueSize=0、completedCount=0、stats.total=0、obstacles=[]、events=[RESET] → {"tick":0,"st":"IDLE","q":0,"comp":0,"ev":["RESET"]}
   [PASS] 历史库不受影响：GET /api/history stats.total=10、records 10 条；表计数仅 events +1（172，RESET 一条） → before={"runs":1,"tasks":10,"task_records":10,"events":171} after={"runs":1,"tasks":10,"task_records":10,"events":172} histTotal=10
 
@@ -638,7 +688,7 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 > GET /api/state
 < 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"pathPoints":0,"obstacles":[],"lastError":null,"auto":{"active":false,"round":0,"rounds":0},"queue":[],"stats":{"total":0,"done":0,"failed":0,"aborted":0,"totalTicks":0,"totalMs":0,"avgMs":null,"maxMs":null,"minMs":null},"lastEvents":[]}
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.806Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.757Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.712Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
+< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.747Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.703Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.660Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
   [PASS] 重启后运行态归零：tick=0、running=false、state=IDLE、queueSize=0、completedCount=0、stats.total=0、avgMs=null、algorithm=bfs、events=[] → {"tick":0,"st":"IDLE","q":0,"comp":0,"stats":0,"ev":0}
   [PASS] 历史保留：/api/history stats.total=10、totalMs=157000、records 10 条 DONE、runs 1 条（QUEUE_EMPTY）；表计数与重启前一致 → stats={"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000} recs=10 runs=1
 
@@ -649,7 +699,7 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 
 ========== DB-08 清空历史必须先确认：缺 confirm → 400 CONFIRM_REQUIRED 且数据不变；{confirm:true} → 清空 4 表并重置自增 ==========
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.806Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.757Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.712Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
+< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.747Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.703Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.660Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
 > POST /api/history/clear body={}
 < 400 {"ok":false,"reason":"CONFIRM_REQUIRED","message":"需要 {confirm:true} 才会清空历史"}
 > POST /api/history/clear body={"confirm":false}
@@ -657,7 +707,7 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
 > POST /api/history/clear body={"confirm":"true"}
 < 400 {"ok":false,"reason":"CONFIRM_REQUIRED","message":"需要 {confirm:true} 才会清空历史"}
 > GET /api/history
-< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.806Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.757Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T10:50:37.712Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
+< 200 {"ok":true,"stats":{"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000},"records":[{"id":10,"runId":1,"taskId":"T-009","status":"DONE","ticks":18,"pathPoints":15,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.747Z"},{"id":9,"runId":1,"taskId":"T-007","status":"DONE","ticks":16,"pathPoints":13,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.703Z"},{"id":8,"runId":1,"taskId":"T-004","status":"DONE","ticks":24,"pathPoints":21,"waitTicks":0,"reason":null,"algorithm":"bfs","createdAt":"2026-12-28T15:53:41.660Z"},{"id":7,"runId":1,"taskId":"T-011","status":"DONE","tic…（截断，共 2032 字符）
   [PASS] 无 confirm / confirm:false / confirm:"true" → 均 400 CONFIRM_REQUIRED，历史仍 10 条 → 400/400/400 total=10
 > POST /api/history/clear body={"confirm":true}
 < 200 {"ok":true,"cleared":{"runs":1,"tasks":10,"records":10,"events":172}}
@@ -666,13 +716,13 @@ const refreshMs = () => (view.config && view.config.kRefreshMs) || 500…（截�
   [PASS] {confirm:true} → 200 cleared={runs:1,tasks:10,records:10,events:172} → {"ok":true,"cleared":{"runs":1,"tasks":10,"records":10,"events":172}}
   [PASS] 清空后 /api/history：stats 全 0（avg/max/min=null）、records=[]、runs=[]；4 表计数均为 0 → {"runs":0,"tasks":0,"task_records":0,"events":0}
 
-########## 会话 s6b-dberr：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-FMPye3/s6b-dberr.db ｜ 端口 3420 ##########
+########## 会话 s6b-dberr：临时库 C:/Users/25798/AppData/Local/Temp/ws-09-iso-jL5Jcu/s6b-dberr.db ｜ 端口 3420 ##########
 
 ========== DB-13 库故障降级：写库失败后 /health db="error"、历史接口 500 DB_ERROR、/api/state 与仿真继续 ==========
 > POST /api/tasks body={"id":"T-AFTER","from":{"r":3,"c":0},"to":{"r":3,"c":11}}
 < 200 {"ok":true,"added":["T-AFTER"],"duplicates":[],"rejected":[],"queueSize":1}
 > GET /health
-< 200 {"ok":true,"name":"warehouse-sim","version":"1.0.0-rc.1","db":"error"}
+< 200 {"ok":true,"name":"warehouse-sim","version":"1.0.0-rc.2","db":"error"}
 > GET /api/history
 < 500 {"ok":false,"reason":"DB_ERROR","message":"读取历史记录失败"}
 > GET /api/history/records
