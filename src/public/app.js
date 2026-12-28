@@ -176,7 +176,7 @@ function buildGrid(map) {
       }
       const labels = `<g text-anchor="middle" fill="#73859c" font-size="14">${r === 0 ? `<text y="-31">${c}</text>` : ''}${c === 0 ? `<text x="-37" y="5">${r}</text>` : ''}</g>`;
       const name = ch === '#' ? '货架' : ch === 'S' ? '拣货站' : ch === 'G' ? '打包站' : '通道';
-      parts.push(`<g transform="translate(${px} ${py})"><title>(${r},${c}) ${name}</title>${cell}${labels}</g>`);
+      parts.push(`<g transform="translate(${px} ${py})" data-r="${r}" data-c="${c}" data-ch="${ch}"><title>(${r},${c}) ${name}</title>${cell}${labels}</g>`);
     }
   }
   return parts.join('');
@@ -210,7 +210,8 @@ function renderMap() {
     overlay += `<g transform="${at(s.carrier)}"><rect x="-17" y="-15" width="34" height="30" rx="9" fill="#153f98"/><rect x="-14" y="-17" width="28" height="32" rx="7" fill="#2464e7" stroke="white" stroke-width="2"/><rect x="-10" y="-10" width="20" height="10" rx="4" fill="#112f69"/><path d="M-6 -5h3 M3 -5h3 M-6 8H6" stroke="white" stroke-width="3"/></g>`;
   }
 
-  $('map').innerHTML = view.gridHtml + overlay;
+  // 覆盖层不接收鼠标事件，点击穿透到下面带 data-r/data-c 的格子（用于点选加/删障碍）
+  $('map').innerHTML = view.gridHtml + (overlay ? `<g pointer-events="none">${overlay}</g>` : '');
 }
 
 // ---------- 渲染：任务队列 ----------
@@ -275,6 +276,7 @@ function renderControls() {
   const active = !!(s && s.currentTaskId && ['PLANNING', 'EXECUTING', 'AVOIDING'].includes(s.state));
 
   $('load').disabled = !ready || busy || s.running;
+  $('load-multi').disabled = !ready || busy || s.running;
   $('run').disabled = !ready || busy || (!s.running && s.queueSize === 0 && !s.currentTaskId);
   $('run').textContent = s && s.running ? '■　停止' : '▶　开始';
   $('step').disabled = !ready || busy || s.running;
@@ -302,6 +304,15 @@ $('load').onclick = () =>
     return resultMessage(
       res,
       (r) => `已载入示例：受理 ${r.added.length} 条，重复 ${r.duplicates.length} 条，拒绝 ${r.rejected.length} 条，队列 ${r.queueSize} 条`,
+    );
+  });
+
+$('load-multi').onclick = () =>
+  act(async () => {
+    const res = await post('/api/tasks/load-sample', { sample: 'multistop' });
+    return resultMessage(
+      res,
+      (r) => `已载入多站点示例：受理 ${r.added.length} 条，重复 ${r.duplicates.length} 条，拒绝 ${r.rejected.length} 条，队列 ${r.queueSize} 条（队列中带「经 …」标记）`,
     );
   });
 
@@ -359,6 +370,31 @@ $('history-clear').onclick = () => {
     return resultMessage(res, '历史台账已清空');
   });
 };
+
+// 点地图通道空格：加 / 删动态障碍（POST /api/obstacles；货架、起终点、小车所在格不可加）
+$('map').addEventListener('click', (ev) => {
+  const s = view.snapshot;
+  if (!s) return;
+  const g = ev.target && ev.target.closest ? ev.target.closest('g[data-r]') : null;
+  if (!g) return;
+  const r = Number(g.dataset.r);
+  const c = Number(g.dataset.c);
+  const ch = g.dataset.ch;
+  if (ch === '#' || ch === 'S' || ch === 'G') {
+    const name = ch === '#' ? '货架' : ch === 'S' ? '拣货站（起点）' : '打包站（终点）';
+    setMsg(`${name}上不能放障碍，请点通道空格`, true);
+    return;
+  }
+  if (s.carrier && s.carrier.r === r && s.carrier.c === c) {
+    setMsg(`小车当前位置 ${coord({ r, c })} 不能放障碍`, true);
+    return;
+  }
+  const existing = s.obstacles.some((o) => o.r === r && o.c === c);
+  act(async () => {
+    const res = await post('/api/obstacles', { op: existing ? 'remove' : 'add', cell: { r, c } });
+    return resultMessage(res, existing ? `已移除障碍 ${coord({ r, c })}` : `已添加障碍 ${coord({ r, c })}`);
+  });
+});
 
 // ---------- 启动 ----------
 

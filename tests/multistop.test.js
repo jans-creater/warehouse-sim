@@ -470,6 +470,23 @@ test('POST /api/tasks：带 stops 的任务被受理，/api/state 的队列与 s
     assert.equal(history.stats.total, sampleMulti.length);
     assert.equal(history.stats.done, sampleMulti.length);
     assert.ok(history.records.every((r) => r.status === 'DONE'));
+
+    // 看板「载入多站点」按钮：load-sample 带 { sample: 'multistop' } 再载入同一批多站点示例
+    const multi = await post('/api/tasks/load-sample', { sample: 'multistop' });
+    assert.equal(multi.status, 200);
+    assert.equal(multi.body.ok, true);
+    assert.equal(multi.body.sample, 'multistop');
+    assert.equal(multi.body.added.length, sampleMulti.length);
+    assert.equal(multi.body.rejected.length, 0);
+    const queued = await get('/api/state');
+    assert.equal(queued.queueSize, sampleMulti.length);
+    assert.deepEqual(queued.queue.find((t) => t.id === 'M-001').stops, [P(9, 0), P(0, 11)]);
+
+    // sample 取值非法 → 400 INVALID_SAMPLE，不改队列
+    const badSample = await post('/api/tasks/load-sample', { sample: 'nope' });
+    assert.equal(badSample.status, 400);
+    assert.equal(badSample.body.reason, 'INVALID_SAMPLE');
+    assert.equal((await get('/api/state')).queueSize, sampleMulti.length);
   } finally {
     if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));

@@ -101,11 +101,12 @@ npm run demo:multistop   # FR-E-02 多站点路线演示（3 条含途经站示�
 | 4 | 刷新页面；`Ctrl+C` 后重新 `npm start` | 重启后运行态归零（待命、队列空、会话统计 0）；历史台账累计仍为 10 条、总耗时 157.0 s（`GET /api/history` 同样返回 10 条 DONE） |
 | 5 | 「↺ 重置」→ 轮数填 `1` → 点「执行」 | 自动跑 1 轮后自动停（`ROUNDS_DONE`，10 条完成，约 2 分 47 秒）；填 `3` 可跑 3 轮（30 条记录）；运行中点「停止」可中止 |
 | 6 | 载入示例 → 「▶ 开始」→ 执行中点「⚠ 中断」 | 回「待命」；`/api/state` 的 `lastError` 为 `{taskId, code:"INTERRUPTED", reason:"MANUAL"}`；历史新增 1 条「中断」记录；任务不自动重试 |
-| 7 | 动态障碍（接口演示，运行中执行）<br>`curl -X POST http://localhost:3000/api/obstacles -H "Content-Type: application/json" -d '{"op":"add","cell":{"r":0,"c":3}}'` | 下一格被占 → 状态进入 `AVOIDING`（避让）→ 下一 tick `REPLANNED` 重规划绕行 → 回 `EXECUTING` 完成（`/api/history/events` 可查 `YIELD_START/REPLANNED/YIELD_END`）；自测中 `(0,2)` 加 `(0,3)` 后绕行 20 点/19 步，T-001 共 27 tick 完成（移除障碍把 `add` 改 `remove`） |
+| 7 | **动态障碍（看板点击）**：运行中直接点地图上通道空格（再点一次移除）；或接口 `curl -X POST http://localhost:3000/api/obstacles -H "Content-Type: application/json" -d '{"op":"add","cell":{"r":0,"c":3}}'` | 下一格被占 → 状态进入 `AVOIDING`（避让）→ 下一 tick `REPLANNED` 重规划绕行 → 回 `EXECUTING` 完成（`/api/history/events` 可查 `YIELD_START/REPLANNED/YIELD_END`）；自测中 `(0,2)` 加 `(0,3)` 后绕行 20 点/19 步，T-001 共 27 tick 完成；货架 / 起终点 / 小车所在格点击会被拒绝并在消息栏提示 |
 | 8 | 点导航栏「算法」按钮（BFS ⇄ A*）或 `POST /api/config {"algorithm":"astar"}` | 规划事件标注 `astar`；T-001 仍 12 点/11 步；`npm run compare` 复现路径总长均 417、`explored` BFS 39.66 vs A* 10.26（少 74.1%） |
 | 9 | 「清空历史」→ confirm 确定 | 历史台账归零；点取消不发请求；缺 `confirm:true` 返回 `400 CONFIRM_REQUIRED` |
 | 10 | 终端 `npm run sim` / `npm run compare` | 输出基准 5 轮表与双算法对比表（原始记录在 `docs/benchmark/`；12/28 复跑 3 次见 [`docs/benchmark/基准与对比复跑记录-20261228.md`](docs/benchmark/基准与对比复跑记录-20261228.md)） |
 | 11 | 终端 `npm run demo:multistop`（可加 `--astar` 或 `--obstacle=4,0`） | 3 条多站点示例按 `from → 途经站 → to` 依次到达，每站停靠 2 tick：M-001 46 tick / 39 点（2 站）、M-002 42 tick / 33 点（3 站）、M-003 43 tick / 32 点（4 站），合计 134 tick；加 `--obstacle=4,0` 时 tick6 避让 → tick7 重规划 41 步 / 42 点，M-001 54 tick 完成、途经站 2/2，合计 142 tick |
+| 12 | **点「↧ 载入多站点」**（看板）→ 「▶ 开始」 | 受理 3 条（M-001 / M-002 / M-003，0 重复 0 拒绝），队列带「经 (9,0)→(0,11)」等途经站标记；顶部状态行追加「途经站：已到/总数」；到站停 2 tick（事件 `STOP_ARRIVED` / `STOP_DEPARTED`），3 条合计 134 tick；运行中再点地图通道空格放障碍可看到「避让 → 按剩余站点重规划」 |
 
 > 命令说明：Git Bash 可直接执行；PowerShell 5.x 中 `curl` 是 `Invoke-WebRequest` 别名，请改用 `curl.exe`（JSON 用单引号包裹）。动态障碍要求目标格可走、非站台、非小车所在格，否则返回 `400 INVALID_CELL`。
 > 自测表（22 条）与 3 张运行截图：[`docs/submissions/07-可运行原型包/自测表.md`](docs/submissions/07-可运行原型包/自测表.md)、[`docs/submissions/07-可运行原型包/evidence/`](docs/submissions/07-可运行原型包/evidence/)。
@@ -197,8 +198,8 @@ warehouse-sim/
 ## 接口与看板
 
 - **接口契约**：[`docs/design/接口设计.md`](docs/design/接口设计.md)——17 条路由（健康检查、状态快照、配置、任务、运行/自动/停止/单步/中断、动态障碍、算法切换、重置、历史总览/记录/事件/清空）、StateSnapshot 字段、错误码表、20 种事件类型（含 FR-E-02 的 `STOP_ARRIVED` / `STOP_DEPARTED`）、看板两行文本格式与状态文案映射；§11 为 12/28 多站点增补（`stops` 字段、快照 `stops` 进度）。
-- **看板**：`http://localhost:3000/`，每 `kRefreshMs`（500 ms）并行轮询 `/api/state` 与 `/api/history`；显示两行状态（多站点任务追加「途经站：已到/总数」）、地图（路径/起终点/障碍/小车）、当前任务卡、会话统计卡、队列（多站点任务标出途经站）、历史台账（累计卡 + 最近 20 条记录 + 最近 10 个批次）；按钮：载入示例、开始/停止、单步、中断、重置、执行轮数、算法切换（BFS ⇄ A*）、清空历史（原生 `confirm`）。请求失败保留上次数据并提示「数据过期」，业务拒绝显示服务端 `message`。
-- **动态障碍**：`POST /api/obstacles {op:"add"|"remove", cell:{r,c}}` 立即生效；执行中加障碍 → `AVOIDING` → 重规划绕行 → 完成（现场可演示）。
+- **看板**：`http://localhost:3000/`，每 `kRefreshMs`（500 ms）并行轮询 `/api/state` 与 `/api/history`；显示两行状态（多站点任务追加「途经站：已到/总数」）、地图（路径/起终点/障碍/小车）、当前任务卡、会话统计卡、队列（多站点任务标出途经站）、历史台账（累计卡 + 最近 20 条记录 + 最近 10 个批次）；按钮：载入示例、载入多站点（`POST /api/tasks/load-sample {sample:"multistop"}`，3 条带 2~4 个途经站的示例）、开始/停止、单步、中断、重置、执行轮数、算法切换（BFS ⇄ A*）、清空历史（原生 `confirm`）；**运行中点击地图通道空格可加 / 删动态障碍**（再点一次移除）。请求失败保留上次数据并提示「数据过期」，业务拒绝显示服务端 `message`。
+- **动态障碍**：`POST /api/obstacles {op:"add"|"remove", cell:{r,c}}` 立即生效；执行中加障碍 → `AVOIDING` → 重规划绕行 → 完成（现场可演示：看板直接点通道空格，或接口/curl）。
 
 ## 测试与基准
 
