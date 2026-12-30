@@ -1,0 +1,9 @@
+npm_test_exit=0
+regress_exit=0
+ui_exit=0
+real_exit=0
+bench_exit=0
+compare_exit=0
+demo_bfs_exit=0
+demo_astar_exit=0
+demo_obs_exit=0

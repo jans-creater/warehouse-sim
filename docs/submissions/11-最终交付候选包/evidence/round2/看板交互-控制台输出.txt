@@ -1,0 +1,8 @@
+(node:46588) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  UI-01  看板「载入多站点」按钮三态：点 1 次载入 3 条带途经站（按钮高亮 + 徽标）→ 再点取消 → 第三次可再载入
+PASS  UI-02  点地图通道空格加 / 删动态障碍；点货架、起点站台、终点站台被拒绝并在消息栏提示
+PASS  UI-03  运行中点击前方格加障碍：看板显示避让（AVOIDING）→ 重规划绕行 → 完成；DOM 两行与同刻快照逐字一致
+PASS  UI-04  地图按当前任务画起点 / 途经站编号 / 终点：待命不画；多站点 M-001 1 起点 + 2 途经站（1、2）+ 1 终点；工具栏三组同排
+
+TOTAL 4  PASS 4  FAIL 0

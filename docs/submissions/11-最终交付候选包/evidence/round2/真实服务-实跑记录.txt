@@ -1,0 +1,91 @@
+# 提交09 · 真实服务全流程实跑记录（默认配置，实时时钟）
+# 开始时间（本地）: 2026/12/30 16:58:30 ｜ 版本: 1.0.0 ｜ Node: v22.23.4 ｜ 平台: win32
+# 命令: node src/server.js（端口 3000，库 data/runtime/warehouse.db，kStepMs=1000、kDwellTicks=2、kPlanner=bfs）
+
+[启动] 服务就绪耗时 322 ms；服务器输出：
+  | (node:39720) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+  | (Use `node --trace-warnings ...` to show where the warning was created)
+  | [warehouse-sim v1.0.0] 已启动: http://localhost:3000/  （健康检查 /health）
+
+> GET /health
+< 200 {"ok":true,"name":"warehouse-sim","version":"1.0.0","db":"ok"}
+> GET /api/config
+< 200 {"ok":true,"kStepMs":1000,"kCellSize":0.6,"kCruiseSpeed":0.6,"kDwellTicks":2,"kQueueCapacity":50,"kRefreshMs":500,"kPlanner":"bfs","kEventsKeep":50,"algorithm":"bfs"}
+> POST /api/history/clear {"confirm":true}
+< 200 {"ok":true,"cleared":{"runs":0,"tasks":0,"records":0,"events":0}}
+> POST /api/reset
+< 200 {"ok":true}
+> POST /api/tasks/load-sample
+< 200 新增 10 条、重复 2 条、拒绝 0 条 ｜ 队列顺序: T-001:high → T-003:high → T-010:high → T-002:normal → T-006:normal → T-008:normal → T-011:normal → T-004:low → T-007:low → T-009:low
+> POST /api/run
+< 200 {"ok":true,"running":true}
+
+[截图] t+6.92s tick=7 执行中（T-001 6/12，小车 (0,5)）→ 截图成功
+
+[运行结束] 从 POST /api/run 到 running=false 实测墙钟 167.74 s；最终 tick=167、stopReason=QUEUE_EMPTY、state=IDLE、completedCount=10、queueSize=0
+[截图] 全部完成后看板 → 截图成功
+
+[tick 轨迹·节选]（每 500 ms 轮询 /api/state；完整逐 tick 记录见 JSON）
+  t+  0.26s  tick   0  待命   任务 —     进度 0/0    完成 0 小车 (—) 队列 10 ｜ RUN_STARTED:开始运行（手动，算法 bfs）
+  t+  1.04s  tick   1  规划   任务 T-001 进度 0/0    完成 0 小车 (—) 队列 9 ｜ DISPATCHED:派发任务 T-001：(0,0) → (0,11)
+  t+  2.06s  tick   2  执行中  任务 T-001 进度 1/12   完成 0 小车 (0,0) 队列 9 ｜ PLAN_OK:规划成功：11 步 / 12 个路径点（bfs）
+  t+  3.09s  tick   3  执行中  任务 T-001 进度 2/12   完成 0 小车 (0,1) 队列 9 ｜ MOVED:移动到 (0,1)
+  t+  4.12s  tick   4  执行中  任务 T-001 进度 3/12   完成 0 小车 (0,2) 队列 9 ｜ MOVED:移动到 (0,2)
+  t+  5.13s  tick   5  执行中  任务 T-001 进度 4/12   完成 0 小车 (0,3) 队列 9 ｜ MOVED:移动到 (0,3)
+  t+  6.15s  tick   6  执行中  任务 T-001 进度 5/12   完成 0 小车 (0,4) 队列 9 ｜ MOVED:移动到 (0,4)
+  t+  6.92s  tick   7  执行中  任务 T-001 进度 6/12   完成 0 小车 (0,5) 队列 9 ｜ MOVED:移动到 (0,5)
+  t+  8.14s  tick   8  执行中  任务 T-001 进度 7/12   完成 0 小车 (0,6) 队列 9 ｜ MOVED:移动到 (0,6)
+  t+  9.16s  tick   9  执行中  任务 T-001 进度 8/12   完成 0 小车 (0,7) 队列 9 ｜ MOVED:移动到 (0,7)
+  t+  9.93s  tick  10  执行中  任务 T-001 进度 9/12   完成 0 小车 (0,8) 队列 9 ｜ MOVED:移动到 (0,8)
+  t+ 10.95s  tick  11  执行中  任务 T-001 进度 10/12  完成 0 小车 (0,9) 队列 9 ｜ MOVED:移动到 (0,9)
+  t+ 11.98s  tick  12  执行中  任务 T-001 进度 11/12  完成 0 小车 (0,10) 队列 9 ｜ MOVED:移动到 (0,10)
+  t+    13s  tick  13  执行中  任务 T-001 进度 12/12  完成 0 小车 (0,11) 队列 9 ｜ DWELL:到达终点，停靠 2 tick
+  t+ 14.04s  tick  14  执行中  任务 T-001 进度 12/12  完成 0 小车 (0,11) 队列 9 ｜ DWELL:到达终点，停靠 2 tick
+  t+ 15.06s  tick  15  完成   任务 T-001 进度 12/12  完成 1 小车 (0,11) 队列 9 ｜ TASK_DONE:任务 T-001 完成，用时 15 tick
+  t+ 16.09s  tick  16  待命   任务 —     进度 0/0    完成 1 小车 (0,11) 队列 9 ｜ TASK_DONE:任务 T-001 完成，用时 15 tick
+  t+ 17.11s  tick  17  规划   任务 T-003 进度 0/0    完成 1 小车 (0,11) 队列 8 ｜ DISPATCHED:派发任务 T-003：(0,0) → (9,11)
+  t+ 40.15s  tick  40  完成   任务 T-003 进度 21/21  完成 2 小车 (9,11) 队列 8 ｜ TASK_DONE:任务 T-003 完成，用时 24 tick
+  t+ 41.17s  tick  41  待命   任务 —     进度 0/0    完成 2 小车 (9,11) 队列 8 ｜ TASK_DONE:任务 T-003 完成，用时 24 tick
+  t+ 54.25s  tick  54  完成   任务 T-010 进度 10/10  完成 3 小车 (0,0) 队列 7 ｜ TASK_DONE:任务 T-010 完成，用时 13 tick
+  t+ 55.28s  tick  55  待命   任务 —     进度 0/0    完成 3 小车 (0,0) 队列 7 ｜ TASK_DONE:任务 T-010 完成，用时 13 tick
+  t+ 70.16s  tick  70  完成   任务 T-002 进度 12/12  完成 4 小车 (9,11) 队列 6 ｜ TASK_DONE:任务 T-002 完成，用时 15 tick
+  t+ 71.18s  tick  71  待命   任务 —     进度 0/0    完成 4 小车 (9,11) 队列 6 ｜ TASK_DONE:任务 T-002 完成，用时 15 tick
+  t+ 81.19s  tick  81  完成   任务 T-006 进度 7/7    完成 5 小车 (6,3) 队列 5 ｜ TASK_DONE:任务 T-006 完成，用时 10 tick
+  t+ 82.21s  tick  82  待命   任务 —     进度 0/0    完成 5 小车 (6,3) 队列 5 ｜ TASK_DONE:任务 T-006 完成，用时 10 tick
+  t+ 94.27s  tick  94  完成   任务 T-008 进度 9/9    完成 6 小车 (6,9) 队列 4 ｜ TASK_DONE:任务 T-008 完成，用时 12 tick
+  t+ 95.29s  tick  95  待命   任务 —     进度 0/0    完成 6 小车 (6,9) 队列 4 ｜ TASK_DONE:任务 T-008 完成，用时 12 tick
+  t+105.29s  tick 105  完成   任务 T-011 进度 7/7    完成 7 小车 (6,9) 队列 3 ｜ TASK_DONE:任务 T-011 完成，用时 10 tick
+  t+106.31s  tick 106  待命   任务 —     进度 0/0    完成 7 小车 (6,9) 队列 3 ｜ TASK_DONE:任务 T-011 完成，用时 10 tick
+  t+130.63s  tick 130  完成   任务 T-004 进度 21/21  完成 8 小车 (0,11) 队列 2 ｜ TASK_DONE:任务 T-004 完成，用时 24 tick
+  t+131.64s  tick 131  待命   任务 —     进度 0/0    完成 8 小车 (0,11) 队列 2 ｜ TASK_DONE:任务 T-004 完成，用时 24 tick
+  t+147.51s  tick 147  完成   任务 T-007 进度 13/13  完成 9 小车 (0,0) 队列 1 ｜ TASK_DONE:任务 T-007 完成，用时 16 tick
+  t+148.53s  tick 148  待命   任务 —     进度 0/0    完成 9 小车 (0,0) 队列 1 ｜ TASK_DONE:任务 T-007 完成，用时 16 tick
+  t+164.67s  tick 164  执行中  任务 T-009 进度 15/15  完成 9 小车 (9,11) 队列 0 ｜ DWELL:到达终点，停靠 2 tick
+  t+165.69s  tick 165  执行中  任务 T-009 进度 15/15  完成 9 小车 (9,11) 队列 0 ｜ DWELL:到达终点，停靠 2 tick
+  t+166.72s  tick 166  完成   任务 T-009 进度 15/15  完成 10 小车 (9,11) 队列 0 ｜ TASK_DONE:任务 T-009 完成，用时 18 tick
+  t+167.74s  tick 167  待命   任务 —     进度 0/0    完成 10 小车 (9,11) 队列 0 ｜ RUN_STOPPED:停止运行：QUEUE_EMPTY
+  （逐 tick 记录共 168 条，另存 JSON）
+
+> GET /api/state（终态）
+< 200 tick=167 state=IDLE stopReason=QUEUE_EMPTY completedCount=10 stats={"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000}
+
+> GET /api/history
+< stats={"total":10,"done":10,"failed":0,"aborted":0,"totalTicks":157,"totalMs":157000,"avgMs":15700,"maxMs":24000,"minMs":10000}
+< runs[0]={"id":1,"mode":"manual","algorithm":"bfs","roundsPlanned":1,"roundsDone":1,"startedAt":"2026-12-30T08:58:31.161Z","endedAt":"2026-12-30T09:01:18.716Z","stopReason":"QUEUE_EMPTY","completedCount":10,"failedCount":0,"abortedCount":0}
+
+> GET /api/history/records?limit=20（total=10，按 id 倒序）
+  #1 T-001 DONE ticks=15 pathPoints=12 wait=0 algo=bfs
+  #2 T-003 DONE ticks=24 pathPoints=21 wait=0 algo=bfs
+  #3 T-010 DONE ticks=13 pathPoints=10 wait=0 algo=bfs
+  #4 T-002 DONE ticks=15 pathPoints=12 wait=0 algo=bfs
+  #5 T-006 DONE ticks=10 pathPoints=7 wait=0 algo=bfs
+  #6 T-008 DONE ticks=12 pathPoints=9 wait=0 algo=bfs
+  #7 T-011 DONE ticks=10 pathPoints=7 wait=0 algo=bfs
+  #8 T-004 DONE ticks=24 pathPoints=21 wait=0 algo=bfs
+  #9 T-007 DONE ticks=16 pathPoints=13 wait=0 algo=bfs
+  #10 T-009 DONE ticks=18 pathPoints=15 wait=0 algo=bfs
+
+> GET /api/history/events?runId=1&limit=200
+< 共 159 条，seq 14→172，类型计数 {"RUN_STARTED":1,"DISPATCHED":10,"PLAN_OK":10,"MOVED":117,"DWELL":10,"TASK_DONE":10,"RUN_STOPPED":1}
+
+[关闭] 发送 SIGTERM 后进程退出：null

@@ -1,0 +1,128 @@
+# 提交09（rc.2）看板交互实测 · 无头 Chrome CDP
+# 生成时间（UTC）: 2026-12-30T08:58:04.965Z ｜ 端口 3423 ｜ 临时库 C:/Users/25798/AppData/Local/Temp/ws-09-ui-cTjN3w/ui.db ｜ 手动 POST /api/step 推进
+
+========== UI-01 看板「载入多站点」按钮三态：点 1 次载入 3 条带途经站（按钮高亮 + 徽标）→ 再点取消 → 第三次可再载入 ==========
+> POST /api/reset
+< 200 {"ok":true}
+  [PASS] 初始待命：按钮普通样式（无 on、aria-pressed="false"）、徽标隐藏、队列 0 条「暂无排队任务」 → {"on":false,"aria":"false","badgeHidden":true,"size":"0 / 50"}
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":3,"carrier":null,"path":[],"map":{"rows":10,"cols":12,"cells":["S....…
+  [PASS] 点第 1 次（载入）：队列 3 条 M-001/M-002/M-003；按钮蓝底高亮 on + aria-pressed="true"；徽标「多站点 ×3」 → {"q":3,"on":true,"aria":"true","badge":"多站点 ×3"}
+  [PASS] 队列行显示途经站「经 (9,0)→(0,11)」；消息「已载入多站点示例：受理 3 条，重复 0 条，拒绝 0 条，队列 3 条（再点一次可取消载入）」 → 已载入多站点示例：受理 3 条，重复 0 条，拒绝 0 条，队列 3 条（再点一次可取消载入）
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"path":[],"map":{"rows":10,"cols":12,"cells":["S....…
+  [PASS] 点第 2 次（取消）：队列 0、按钮恢复普通样式、徽标隐藏、消息「已取消载入多站点：移除 3 条（M-001、M-002、M-003），队列 0 条」 → {"q":0,"on":false,"aria":"false","badgeHidden":true,"msg":"已取消载入多站点：移除 3 条（M-001、M-002、M-003），队列 0 条"}
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":3,"carrier":null,"path":[],"map":{"rows":10,"cols":12,"cells":["S....…
+  [PASS] 点第 3 次（再载入）：队列恢复 3 条 M-001/M-002/M-003，按钮再次高亮、徽标「多站点 ×3」 → {"q":3,"on":true,"badge":"多站点 ×3"}
+
+========== UI-02 点地图通道空格加 / 删动态障碍；点货架、起点站台、终点站台被拒绝并在消息栏提示 ==========
+> POST /api/reset
+< 200 {"ok":true}
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"path":[],"map":{"rows":10,"cols":12,"cells":["S....…
+  [PASS] 点通道 (0,1)：点击落在格子 (0,1)（覆盖层 pointer-events="none" 不挡点击）→ obstacles=[{r:0,c:1}]、地图 1 个障碍标记、消息「已添加障碍 (0,1)」 → {"hit":[0,1,"rect"],"ob":[{"r":0,"c":1}],"dom":1,"msg":"已添加障碍 (0,1)"}
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"path":[],"map":{"rows":10,"cols":12,"cells":["S....…
+  [PASS] 再点同一格 (0,1)：障碍移除 obstacles=[]、地图障碍标记 0 个、消息「已移除障碍 (0,1)」 → {"ob":[],"dom":0,"msg":"已移除障碍 (0,1)"}
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"path":[],"map":{"rows":10,"cols":12,"cells":["S....…
+  [PASS] 点货架 (5,5)：命中货架格、发送被前端拦截（obstacles 仍 []、地图 0 个），消息「货架上不能放障碍，请点通道空格」且标红 → {"ch":"#","ob":[],"msg":"货架上不能放障碍，请点通道空格","err":true}
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"path":[],"map":{"rows":10,"cols":12,"cells":["S....…
+  [PASS] 点起点站台 (0,0)：提示「拣货站（起点）上不能放障碍，请点通道空格」，障碍仍空 → {"ch":"S","msg":"拣货站（起点）上不能放障碍，请点通道空格"}
+> GET /api/state
+< 200 {"tick":0,"running":false,"stopReason":null,"state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":null,"path":[],"map":{"rows":10,"cols":12,"cells":["S....…
+  [PASS] 点终点站台 (0,11)：提示「打包站（终点）上不能放障碍，请点通道空格」，障碍仍空 → {"ch":"G","msg":"打包站（终点）上不能放障碍，请点通道空格"}
+
+========== UI-03 运行中点击前方格加障碍：看板显示避让（AVOIDING）→ 重规划绕行 → 完成；DOM 两行与同刻快照逐字一致 ==========
+> POST /api/reset
+< 200 {"ok":true}
+> POST /api/tasks body={"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11}}
+< 200 {"ok":true,"added":["T-001"],"duplicates":[],"rejected":[],"queueSize":1}
+> POST /api/run
+< 200 {"ok":true,"running":true}
+> GET /api/state
+< 200 {"tick":4,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":3,"total":12},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize…
+  [PASS] tick4：T-001 执行中 3/12、小车 (0,2)；地图 1 起点 + 1 终点 + 0 途经站 + 1 小车；line1「当前任务：T-001 ｜ 状态：执行中」 → {"tick":4,"st":"EXECUTING","car":{"r":0,"c":2},"dom":{"s":1,"e":1,"stops":0,"c":1},"line1":"当前任务：T-001 ｜ 状态：执行中"}
+> GET /api/state
+< 200 {"tick":4,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":3,"total":12},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize…
+  [PASS] 运行中点击前方通道 (0,3)：障碍立即生效 obstacles=[{r:0,c:3}]、地图障碍 1 个、消息「已添加障碍 (0,3)」；当前任务仍在执行 → {"ob":[{"r":0,"c":3}],"dom":1,"msg":"已添加障碍 (0,3)","st":"EXECUTING"}
+> GET /api/state
+< 200 {"tick":5,"running":true,"stopReason":null,"state":"AVOIDING","stateLabel":"避让","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":3,"total":12},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize":…
+  [PASS] tick5 避让：state=AVOIDING「避让」、事件 YIELD_START「下一步 (0,3) 被占用，进入避让」；看板 line1「当前任务：T-001 ｜ 状态：避让」，起点/终点/小车仍各 1 → {"st":"AVOIDING","ev":"YIELD_START:下一步 (0,3) 被占用，进入避让","line1":"当前任务：T-001 ｜ 状态：避让"}
+> GET /api/state
+< 200 {"tick":6,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":1,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize…
+  [PASS] tick6 重规划成功：EXECUTING、path 20 点、事件 REPLANNED「重规划成功：19 步 / 20 个路径点」+ YIELD_END；看板 line1/line2 与同刻快照逐字一致 → {"st":"EXECUTING","len":20,"ev":["REPLANNED","YIELD_END"],"dom":["当前任务：T-001 ｜ 状态：执行中","进度：1/20 个路径点 ｜ 累计完成：0"],"exp":{"line1":"当前任务：T-001 ｜ 状态：执行中","line2":"进度：1/20 个路径点 ｜ 累计完成：0"}}
+> GET /api/state
+< 200 {"tick":7,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":2,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize…
+> GET /api/state
+< 200 {"tick":8,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":3,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize…
+> GET /api/state
+< 200 {"tick":9,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":4,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSize…
+> GET /api/state
+< 200 {"tick":10,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":5,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSiz…
+> GET /api/state
+< 200 {"tick":11,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":6,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSiz…
+> GET /api/state
+< 200 {"tick":12,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":7,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSiz…
+> GET /api/state
+< 200 {"tick":13,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":8,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSiz…
+> GET /api/state
+< 200 {"tick":14,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":9,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSiz…
+> GET /api/state
+< 200 {"tick":15,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":10,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":16,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":11,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":17,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":12,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":18,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":13,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":19,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":14,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":20,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":15,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":21,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":16,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":22,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":17,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":23,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":18,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":24,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":19,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":25,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":20,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":26,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":20,"total":20},"completedCount":0,"failedCount":0,"abortedCount":0,"queueSi…
+> GET /api/state
+< 200 {"tick":27,"running":true,"stopReason":null,"state":"DONE","stateLabel":"完成","algorithm":"bfs","currentTaskId":"T-001","currentTask":{"id":"T-001","from":{"r":0,"c":0},"to":{"r":0,"c":11},"stops":[]},"progress":{"done":20,"total":20},"completedCount":1,"failedCount":0,"abortedCount":0,"queueSize":0,…
+> GET /api/state
+< 200 {"tick":28,"running":false,"stopReason":"QUEUE_EMPTY","state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":1,"failedCount":0,"abortedCount":0,"queueSize":0,"carrier":{"r":0,"c":11},"path":[],"map":{"rows":10,"cols…
+> GET /api/history/records?limit=1
+< 200 {"ok":true,"total":1,"limit":1,"offset":0,"records":[{"id":1,"runId":1,"taskId":"T-001","status":"DONE","ticks":27,"pathPoints":20,"waitTicks":2,"reason":null,"algorithm":"bfs","createdAt":"2026-12-30T08:58:20.365Z"}]}
+  [PASS] 绕行后完成：completedCount=1、stopReason=QUEUE_EMPTY；记录 T-001 DONE / ticks=27 / pathPoints=20 / waitTicks=2；停表后看板「当前任务：— ｜ 状态：待命」，起点/终点标记归 0（不残留当前任务），小车停在终点 (0,11) 仍显示，障碍保留 1 个 → {"comp":1,"stop":"QUEUE_EMPTY","carrier":{"r":0,"c":11},"rec":{"s":"DONE","t":27,"p":20,"w":2},"dom":{"line1":"当前任务：— ｜ 状态：待命","s":0,"e":0,"car":1,"ob":1}}
+> POST /api/reset
+< 200 {"ok":true}
+
+========== UI-04 地图按当前任务画起点 / 途经站编号 / 终点：待命不画；多站点 M-001 1 起点 + 2 途经站（1、2）+ 1 终点；工具栏三组同排 ==========
+> POST /api/reset
+< 200 {"ok":true}
+  [PASS] 待命（无任务）：地图不画起终点（起点 0 / 终点 0 / 途经站 0），line1「当前任务：— ｜ 状态：待命」 → {"s":0,"e":0,"stops":0,"line1":"当前任务：— ｜ 状态：待命"}
+  [PASS] 工具栏三组（操作按钮 / 执行轮数 / 路径算法）同排：nav .tools 共 3 组且 top 相同；图例含「途经站」 → {"toolsTop":[190,190,190],"legendVia":true}
+  [PASS] 载入多站点但未开始（队列 3 条、按钮高亮、徽标「多站点 ×3」）：地图仍不画起终点 → {"s":0,"e":0,"stops":0,"badge":"多站点 ×3"}
+> GET /api/state
+< 200 {"tick":1,"running":true,"stopReason":null,"state":"PLANNING","stateLabel":"规划","algorithm":"bfs","currentTaskId":"M-001","currentTask":{"id":"M-001","from":{"r":0,"c":0},"to":{"r":9,"c":11},"stops":[{"r":9,"c":0},{"r":0,"c":11}]},"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"a…
+  [PASS] 开始后 tick1（PLANNING，M-001 已派发）：地图画 1 起点 + 2 途经站（编号 1、2）+ 1 终点；无小车（尚未出发）、无路径折线 → {"tick":1,"st":"PLANNING","labels":["1","2"],"dom":{"s":1,"e":1,"poly":0,"car":0},"line1":"当前任务：M-001 ｜ 状态：规划"}
+> GET /api/state
+< 200 {"tick":2,"running":true,"stopReason":null,"state":"EXECUTING","stateLabel":"执行中","algorithm":"bfs","currentTaskId":"M-001","currentTask":{"id":"M-001","from":{"r":0,"c":0},"to":{"r":9,"c":11},"stops":[{"r":9,"c":0},{"r":0,"c":11}]},"progress":{"done":1,"total":39},"completedCount":0,"failedCount":0…
+  [PASS] tick2（EXECUTING、path 39 点）：1 起点 + 2 途经站（编号 1、2）+ 1 终点 + 1 小车 + 1 条路径折线；line1/line2 与同刻快照逐字一致（含「途经站：0/2」）；徽标仍「多站点 ×3」 → {"dom":{"s":1,"e":1,"stops":2,"labels":["1","2"],"car":1,"poly":1},"line2":"进度：1/39 个路径点 ｜ 途经站：0/2 ｜ 累计完成：0","exp":"进度：1/39 个路径点 ｜ 途经站：0/2 ｜ 累计完成：0"}
+> POST /api/stop
+< 200 {"ok":true,"stopReason":"ABORTED"}
+> GET /api/state
+< 200 {"tick":2,"running":false,"stopReason":"ABORTED","state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":1,"queueSize":2,"carrier":{"r":0,"c":0},"path":[],"map":{"rows":10,"cols":12,"…
+  [PASS] 停止后：currentTask=null、队列剩 2 条多站点 → 地图起终点/途经站归 0（不残留当前任务），小车停在中断位置 (0,0) 仍显示；按钮仍高亮、徽标变「多站点 ×2」 → {"q":2,"carrier":{"r":0,"c":0},"dom":{"s":0,"e":0,"stops":0,"car":1},"badge":"多站点 ×2","on":true}
+> GET /api/state
+< 200 {"tick":2,"running":false,"stopReason":"ABORTED","state":"IDLE","stateLabel":"待命","algorithm":"bfs","currentTaskId":null,"currentTask":null,"progress":{"done":0,"total":0},"completedCount":0,"failedCount":0,"abortedCount":1,"queueSize":0,"carrier":{"r":0,"c":0},"path":[],"map":{"rows":10,"cols":12,"…
+  [PASS] 再点「载入多站点」取消剩余 2 条：队列 0、消息「已取消载入多站点：移除 2 条（M-002、M-003），队列 0 条」、按钮恢复普通样式、徽标隐藏 → {"q":0,"on":false,"aria":"false","badgeHidden":true,"msg":"已取消载入多站点：移除 2 条（M-002、M-003），队列 0 条"}
+
+########## 汇总：4 条用例，通过 4，失败 0 ##########

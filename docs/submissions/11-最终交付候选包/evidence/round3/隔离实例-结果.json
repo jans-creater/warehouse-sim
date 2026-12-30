@@ -1,0 +1,1270 @@
+{
+  "generatedAt": "2026-12-30T09:01:42.908Z",
+  "version": "1.0.0",
+  "total": 52,
+  "passed": 52,
+  "failed": 0,
+  "results": [
+    {
+      "id": "TC-B01-01",
+      "title": "载入示例任务：12 条去重为 10 条",
+      "pass": true,
+      "actual": "HTTP 200；added 10 条（T-001,T-002,T-003,T-004,T-006,T-007,T-008,T-009,T-010,T-011）；duplicates 2 条：T-005 与 T-003 重复、T-012 与 T-001 重复（均 upgraded:false 未升级）；rejected 0；queueSize=10",
+      "checks": [
+        {
+          "label": "HTTP 200 且 ok=true",
+          "pass": true,
+          "actual": "200 ok=true"
+        },
+        {
+          "label": "新增 10 条（T-001,T-002,T-003,T-004,T-006,T-007,T-008,T-009,T-010,T-011）",
+          "pass": true,
+          "actual": "added=T-001,T-002,T-003,T-004,T-006,T-007,T-008,T-009,T-010,T-011"
+        },
+        {
+          "label": "重复 2 条：T-005→T-003、T-012→T-001，均未升级",
+          "pass": true,
+          "actual": "[{\"index\":4,\"id\":\"T-005\",\"reason\":\"DUPLICATE\",\"duplicateOf\":\"T-003\",\"upgraded\":false},{\"index\":11,\"id\":\"T-012\",\"reason\":\"DUPLICATE\",\"duplicateOf\":\"T-001\",\"upgraded\":false}]"
+        },
+        {
+          "label": "rejected 为空、queueSize=10",
+          "pass": true,
+          "actual": "rejected=0 queueSize=10"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-02",
+      "title": "队列顺序：高 3 → 中 4 → 低 3，同级按录入先后",
+      "pass": true,
+      "actual": "队列顺序：T-001:high → T-003:high → T-010:high → T-002:normal → T-006:normal → T-008:normal → T-011:normal → T-004:low → T-007:low → T-009:low（高 3：T-001、T-003、T-010；中 4：T-002、T-006、T-008、T-011；低 3：T-004、T-007、T-009；同级按录入先后）",
+      "checks": [
+        {
+          "label": "queueSize=10 且顺序与预期完全一致",
+          "pass": true,
+          "actual": "T-001:high T-003:high T-010:high T-002:normal T-006:normal T-008:normal T-011:normal T-004:low T-007:low T-009:low"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-03",
+      "title": "单条录入与默认优先级 normal",
+      "pass": true,
+      "actual": "HTTP 200；added=[\"T-101\"]；queueSize=11；未写 priority 时默认 normal，排在 4 条中优先级之后（队列第 8 位，index 7）",
+      "checks": [
+        {
+          "label": "HTTP 200，added=[T-101]，queueSize=11",
+          "pass": true,
+          "actual": "added=[\"T-101\"] queueSize=11"
+        },
+        {
+          "label": "未写 priority 时默认 normal，排在中优先级末尾（index 7）",
+          "pass": true,
+          "actual": "index=7 priority=normal"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-04",
+      "title": "重复任务（from→to 相同）：新优先级更高 → 提升原任务并前移；否则忽略",
+      "pass": true,
+      "actual": "A(low)+B(normal) 入队后：C2(high, 同 A 路线) → duplicates=[{index:0,id:\"C2\",reason:\"DUPLICATE\",duplicateOf:\"A\",upgraded:true}]、added=[]，A 被提升为 high 并排到 B 前（队列 A:high, B:normal，queueSize=2）；D(low, 同 B 路线) → upgraded:false 原优先级不变",
+      "checks": [
+        {
+          "label": "首轮 added=[A,B]（A low、B normal）",
+          "pass": true,
+          "actual": "[\"A\",\"B\"]"
+        },
+        {
+          "label": "C2（high，同 A 路线）→ 重复且 upgraded:true，duplicateOf=A，未新增",
+          "pass": true,
+          "actual": "[{\"index\":0,\"id\":\"C2\",\"reason\":\"DUPLICATE\",\"duplicateOf\":\"A\",\"upgraded\":true}]"
+        },
+        {
+          "label": "D（low，同 B 路线）→ 重复但 upgraded:false（低优先级不覆盖）",
+          "pass": true,
+          "actual": "[{\"index\":0,\"id\":\"D\",\"reason\":\"DUPLICATE\",\"duplicateOf\":\"B\",\"upgraded\":false}]"
+        },
+        {
+          "label": "队列变为 A:high, B:normal（A 被提升并排到 B 前），queueSize=2",
+          "pass": true,
+          "actual": "A:high B:normal"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-05",
+      "title": "队列容量边界：50 条满，第 51 条起拒收 QUEUE_FULL",
+      "pass": true,
+      "actual": "60 条批量录入（固定起点 (0,0)、终点取 60 个不同的可走格）：added 50、rejected 10（index 50~59，reason 均为 QUEUE_FULL）、queueSize=50；再提交 1 条 → rejected=[{index:0,reason:\"QUEUE_FULL\"}]、queueSize 仍 50",
+      "checks": [
+        {
+          "label": "60 条批量：added 50、rejected 10（index 50~59，全部 QUEUE_FULL）",
+          "pass": true,
+          "actual": "added=50 rejected=10 queueSize=50"
+        },
+        {
+          "label": "再提交 1 条 → rejected [{index:0, reason:\"QUEUE_FULL\"}]，queueSize 仍 50",
+          "pass": true,
+          "actual": "{\"ok\":true,\"added\":[],\"duplicates\":[],\"rejected\":[{\"index\":0,\"reason\":\"QUEUE_FULL\"}],\"queueSize\":50}"
+        },
+        {
+          "label": "快照 queueSize=50、queue 长度 50",
+          "pass": true,
+          "actual": "queueSize=50"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-06",
+      "title": "非法任务拒绝（INVALID_TASK）且不影响同批合法任务",
+      "pass": true,
+      "actual": "空 id、priority=\"urgent\"、r=-1 越界、r=10 越界 4 条均 rejected（index 0~3，reason=INVALID_TASK）；同批合法任务 OK-1 正常入队（added=[\"OK-1\"]，queueSize=1）",
+      "checks": [
+        {
+          "label": "added=[OK-1]，rejected 4 条（index 0~3）均为 INVALID_TASK",
+          "pass": true,
+          "actual": "added=[\"OK-1\"] rejected=[{\"index\":0,\"reason\":\"INVALID_TASK\"},{\"index\":1,\"reason\":\"INVALID_TASK\"},{\"index\":2,\"reason\":\"INVALID_TASK\"},{\"index\":3,\"reason\":\"INVALID_TASK\"}]"
+        },
+        {
+          "label": "queueSize=1 且队列只有 OK-1",
+          "pass": true,
+          "actual": "queueSize=1"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-07",
+      "title": "请求体异常：空 tasks / 非任务结构 / 非法 JSON → 400 INVALID_BODY",
+      "pass": true,
+      "actual": "{\"tasks\":[]} → 400 INVALID_BODY「tasks 不能为空数组」；{foo:1} → 400 INVALID_BODY「请求体应为 {tasks:[…]} 或单条任务对象」；请求体 \"{bad\" → 400 INVALID_BODY「请求体不是合法 JSON」；队列仍为 0，服务不崩溃",
+      "checks": [
+        {
+          "label": "{tasks:[]} → 400 INVALID_BODY（tasks 不能为空数组）",
+          "pass": true,
+          "actual": "400 INVALID_BODY"
+        },
+        {
+          "label": "{foo:1} → 400 INVALID_BODY（结构提示）",
+          "pass": true,
+          "actual": "400 INVALID_BODY 请求体应为 {tasks:[…]} 或单条任务对象"
+        },
+        {
+          "label": "非法 JSON \"{bad\" → 400 INVALID_BODY（请求体不是合法 JSON）",
+          "pass": true,
+          "actual": "400 INVALID_BODY"
+        },
+        {
+          "label": "三次异常后 queueSize 仍为 0、服务正常",
+          "pass": true,
+          "actual": "queueSize=0"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-08",
+      "title": "空队列启动：/api/run 与 /api/auto 均 409 QUEUE_EMPTY",
+      "pass": true,
+      "actual": "POST /api/run → 409 QUEUE_EMPTY「队列为空，无法开始」；POST /api/auto {rounds:1} → 409 QUEUE_EMPTY「队列为空，无法执行」；running 保持 false",
+      "checks": [
+        {
+          "label": "/api/run → 409 QUEUE_EMPTY",
+          "pass": true,
+          "actual": "409 QUEUE_EMPTY"
+        },
+        {
+          "label": "/api/auto → 409 QUEUE_EMPTY",
+          "pass": true,
+          "actual": "409 QUEUE_EMPTY"
+        },
+        {
+          "label": "state.running=false、stopReason=null",
+          "pass": true,
+          "actual": "running=false stopReason=null"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-09",
+      "title": "load-sample 可选 sample：缺省仍 12→10；{sample:\"multistop\"} 载入 3 条带 stops 且重复再载入全判重；非法 sample → 400 INVALID_SAMPLE",
+      "pass": true,
+      "actual": "缺省 POST /api/tasks/load-sample → 与 12 条示例一致（added 10 / duplicates 2 / queueSize 10）；{sample:\"multistop\"} → 200 sample=\"multistop\"、added=[\"M-001\",\"M-002\",\"M-003\"]、queueSize=13，合并队列按优先级+录入序为 T-001,T-003,T-010,M-001,T-002,T-006,T-008,T-011,M-002,T-004,T-007,T-009,M-003，M-001.stops=[(9,0),(0,11)]；再次载入 → duplicates 3 条（M-001/M-002/M-003，DUPLICATE）、added=[]、queueSize 仍 13；{sample:\"nope\"} → 400 INVALID_SAMPLE「sample 只能是 'default' 或 'multistop'」，队列不变",
+      "checks": [
+        {
+          "label": "缺省 load-sample 与原有行为一致：added 10、duplicates 2、rejected 0、queueSize 10",
+          "pass": true,
+          "actual": "{\"a\":10,\"d\":2,\"q\":10}"
+        },
+        {
+          "label": "{sample:\"multistop\"} → 200 sample=\"multistop\"、added=[\"M-001\",\"M-002\",\"M-003\"]、rejected=[]、queueSize=13",
+          "pass": true,
+          "actual": "{\"sample\":\"multistop\",\"added\":[\"M-001\",\"M-002\",\"M-003\"],\"q\":13}"
+        },
+        {
+          "label": "合并队列 13 条按优先级+录入序：M-001(high, 第 4 位)、M-002(normal, 第 9 位)、M-003(low, 第 13 位)；M-001.stops=[(9,0),(0,11)]",
+          "pass": true,
+          "actual": "T-001,T-003,T-010,M-001,T-002,T-006,T-008,T-011,M-002,T-004,T-007,T-009,M-003"
+        },
+        {
+          "label": "再次 {sample:\"multistop\"} → added=[]、duplicates 3 条（id M-001/M-002/M-003，reason DUPLICATE）、queueSize 仍 13",
+          "pass": true,
+          "actual": "[\"M-001:DUPLICATE\",\"M-002:DUPLICATE\",\"M-003:DUPLICATE\"]"
+        },
+        {
+          "label": "{sample:\"nope\"} → 400 {ok:false, reason:\"INVALID_SAMPLE\", message:\"sample 只能是 'default' 或 'multistop'\"}，队列不变（13）",
+          "pass": true,
+          "actual": "400 INVALID_SAMPLE sample 只能是 'default' 或 'multistop'"
+        }
+      ]
+    },
+    {
+      "id": "TC-B01-10",
+      "title": "{sample:\"multistop\", cancel:true} 取消载入：只移除未派发的多站点任务、普通任务保留、重复取消幂等、运行中的当前多站点任务不受影响",
+      "pass": true,
+      "actual": "队列 10 普通 + 3 多站点时 POST {sample:\"multistop\", cancel:true} → 200 {ok:true, sample:\"multistop\", canceled:true, removed:[\"M-001\",\"M-002\",\"M-003\"], queueSize:10}，10 条普通任务原样保留；再次取消 → removed=[]、queueSize 仍 10（幂等）。另起一轮仅载入多站点并开始执行：tick2 时 M-001 已派发执行中（EXECUTING），取消 → removed=[\"M-002\",\"M-003\"]、queueSize=0，当前任务 M-001 不受影响继续跑完：completedCount=1、stopReason=QUEUE_EMPTY，记录 M-001 DONE / ticks=46 / pathPoints=39，M-002 无记录",
+      "checks": [
+        {
+          "label": "取消载入 → 200 {ok:true, sample:\"multistop\", canceled:true, removed:[\"M-001\",\"M-002\",\"M-003\"], queueSize:10}",
+          "pass": true,
+          "actual": "{\"ok\":true,\"sample\":\"multistop\",\"canceled\":true,\"removed\":[\"M-001\",\"M-002\",\"M-003\"],\"queueSize\":10}"
+        },
+        {
+          "label": "取消后队列 10 条、全部为普通任务（无 stops）；重复取消幂等：removed=[]、queueSize 仍 10",
+          "pass": true,
+          "actual": "q=10 c2.removed=[]"
+        },
+        {
+          "label": "tick2 时 M-001 执行中（currentTaskId=\"M-001\"、EXECUTING）；取消只移除队列中的 M-002 / M-003",
+          "pass": true,
+          "actual": "{\"removed\":[\"M-002\",\"M-003\"],\"q\":0}"
+        },
+        {
+          "label": "取消瞬间当前任务不变：currentTaskId=\"M-001\"、EXECUTING、queueSize=0",
+          "pass": true,
+          "actual": "{\"task\":\"M-001\",\"state\":\"EXECUTING\",\"q\":0}"
+        },
+        {
+          "label": "M-001 继续跑完：completedCount=1、stopReason=QUEUE_EMPTY；记录 M-001 DONE/ticks=46/pathPoints=39；M-002 无记录（被取消未执行）",
+          "pass": true,
+          "actual": "{\"comp\":1,\"stop\":\"QUEUE_EMPTY\",\"rec\":{\"s\":\"DONE\",\"t\":46,\"p\":39},\"m2\":0}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B05-01",
+      "title": "GET /api/config 返回 8 个常量 + 当前算法（默认 bfs）",
+      "pass": true,
+      "actual": "HTTP 200：{\"ok\":true,\"kStepMs\":1000,\"kCellSize\":0.6,\"kCruiseSpeed\":0.6,\"kDwellTicks\":2,\"kQueueCapacity\":50,\"kRefreshMs\":500,\"kPlanner\":\"bfs\",\"kEventsKeep\":50,\"algorithm\":\"bfs\"}（8 个运行期常量 + 当前算法 algorithm=bfs；kDbPath / kHistoryLimit / kHistoryMax 属存储与查询参数，不在此接口暴露）",
+      "checks": [
+        {
+          "label": "返回体与预期逐字段一致",
+          "pass": true,
+          "actual": "{\"ok\":true,\"kStepMs\":1000,\"kCellSize\":0.6,\"kCruiseSpeed\":0.6,\"kDwellTicks\":2,\"kQueueCapacity\":50,\"kRefreshMs\":500,\"kPlanner\":\"bfs\",\"kEventsKeep\":50,\"algorithm\":\"bfs\"}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B02-01",
+      "title": "T-001 路径规划：12 点 / 11 步、四邻域相邻、全部可走、不穿货架",
+      "pass": true,
+      "actual": "tick1 进入 PLANNING（规划）；tick2 EXECUTING，路径 12 点 / 11 步：(0,0)→(0,1)→…→(0,11)，相邻曼哈顿距离均为 1、全部为可走格、无货架；PLAN_OK 事件「规划成功：11 步 / 12 个路径点（bfs）」",
+      "checks": [
+        {
+          "label": "tick1 → PLANNING（状态文案「规划」）、currentTaskId=T-001",
+          "pass": true,
+          "actual": "{\"ok\":true,\"tick\":1,\"state\":\"PLANNING\",\"stateLabel\":\"规划\"}"
+        },
+        {
+          "label": "tick2 → EXECUTING、path 长 12、起点 (0,0) 终点 (0,11)",
+          "pass": true,
+          "actual": "len=12 起={\"r\":0,\"c\":0} 终={\"r\":0,\"c\":11}"
+        },
+        {
+          "label": "12 个路径点两两相邻（曼哈顿距离 1）且均为可走格（不含货架 #）",
+          "pass": true,
+          "actual": "adj=true allWalk=true"
+        },
+        {
+          "label": "PLAN_OK 事件：规划成功：11 步 / 12 个路径点（bfs）",
+          "pass": true,
+          "actual": "PLAN_OK 规划成功：11 步 / 12 个路径点（bfs）"
+        }
+      ]
+    },
+    {
+      "id": "TC-B02-02",
+      "title": "切换 A* 后规划同一任务：11 步 / 12 点一致，记录 algorithm=astar",
+      "pass": true,
+      "actual": "POST /api/config {algorithm:\"astar\"} → 200 algorithm=\"astar\"（GET /api/config 的 kPlanner 仍为默认 \"bfs\"）；A* 规划 T-001 仍为 11 步 / 12 点，PLAN_OK 消息「规划成功：11 步 / 12 个路径点（astar）」，历史记录 algorithm=astar、ticks=15、pathPoints=12；跑完 QUEUE_EMPTY",
+      "checks": [
+        {
+          "label": "POST /api/config {algorithm:\"astar\"} → algorithm=astar；kPlanner 默认值仍 bfs",
+          "pass": true,
+          "actual": "astar / kPlanner=bfs"
+        },
+        {
+          "label": "A* 规划 T-001：12 点、EXECUTING，状态算法字段 astar",
+          "pass": true,
+          "actual": "state=EXECUTING len=12 algo=astar"
+        },
+        {
+          "label": "PLAN_OK 消息标注（astar），历史记录 algorithm=astar、ticks=15、pathPoints=12",
+          "pass": true,
+          "actual": "规划成功：11 步 / 12 个路径点（astar） / rec=astar,15,12"
+        },
+        {
+          "label": "跑完自动停：stopReason=QUEUE_EMPTY、completedCount=1",
+          "pass": true,
+          "actual": "QUEUE_EMPTY comp=1"
+        }
+      ]
+    },
+    {
+      "id": "TC-B02-03",
+      "title": "规划失败 BLOCKED_START：起点在货架，回待命、记 FAILED、不崩溃",
+      "pass": true,
+      "actual": "起点 (1,1) 为货架的任务 T-BAD 入队成功；tick1 PLANNING → tick2 规划失败回 IDLE：lastError={taskId:\"T-BAD\", code:\"BLOCKED_START\"}、failedCount=1、completedCount=0，同 tick 停表（QUEUE_EMPTY）；历史记录 T-BAD FAILED、ticks=2、pathPoints=0、reason=BLOCKED_START",
+      "checks": [
+        {
+          "label": "起点 (1,1) 为货架但任务可入队（added=[\"T-BAD\"]）",
+          "pass": true,
+          "actual": "[\"T-BAD\"]"
+        },
+        {
+          "label": "tick1 PLANNING；tick2 回 IDLE，lastError={taskId:\"T-BAD\", code:\"BLOCKED_START\"}",
+          "pass": true,
+          "actual": "tick1=PLANNING/规划 tick2=IDLE lastError={\"taskId\":\"T-BAD\",\"code\":\"BLOCKED_START\"}"
+        },
+        {
+          "label": "failedCount=1、completedCount=0、currentTaskId=null、running=false、stopReason=QUEUE_EMPTY",
+          "pass": true,
+          "actual": "1/QUEUE_EMPTY"
+        },
+        {
+          "label": "历史记录：T-BAD FAILED、ticks=2、pathPoints=0、reason=BLOCKED_START",
+          "pass": true,
+          "actual": "{\"s\":\"FAILED\",\"t\":2,\"p\":0,\"r\":\"BLOCKED_START\"}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B02-04",
+      "title": "无路可走 NO_PATH：封死终点 (0,11) 的两条入口后规划失败并记原因",
+      "pass": true,
+      "actual": "在 (0,10)、(1,11) 加动态障碍封死终点 (0,11) 的两条入口后，任务 T-NOPATH 规划失败：tick2 回 IDLE，lastError={taskId:\"T-NOPATH\", code:\"NO_PATH\"}、failedCount=1、running=false（QUEUE_EMPTY）；历史记录 FAILED / NO_PATH / ticks=2 / pathPoints=0，服务不崩溃",
+      "checks": [
+        {
+          "label": "障碍 (0,10) 与 (1,11) 添加成功（obstacles 2 个）",
+          "pass": true,
+          "actual": "[{\"r\":0,\"c\":10},{\"r\":1,\"c\":11}]"
+        },
+        {
+          "label": "tick2 回 IDLE，lastError={taskId:\"T-NOPATH\", code:\"NO_PATH\"}、failedCount=1",
+          "pass": true,
+          "actual": "{\"taskId\":\"T-NOPATH\",\"code\":\"NO_PATH\"}"
+        },
+        {
+          "label": "历史记录 T-NOPATH FAILED、ticks=2、pathPoints=0、reason=NO_PATH",
+          "pass": true,
+          "actual": "{\"s\":\"FAILED\",\"t\":2,\"p\":0,\"r\":\"NO_PATH\"}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B02-05",
+      "title": "动态障碍非法格子与非法 op 全部 400 INVALID_CELL（含小车所在格）",
+      "pass": true,
+      "actual": "8 组非法输入全部 400 {ok:false, reason:\"INVALID_CELL\"}：货架 (5,5)、站台 (0,0)、站台 (0,11)、越界 (99,0)、非整数 (1.5,3)、op=\"toggle\"、缺 op、小车当前位置 (0,2)；obstacles 保持 []，运行中任务不受影响",
+      "checks": [
+        {
+          "label": "7 组 + 小车所在格共 8 组全部 400 INVALID_CELL",
+          "pass": true,
+          "actual": "[\"货架(5,5):400/INVALID_CELL\",\"站台S(0,0):400/INVALID_CELL\",\"站台G(0,11):400/INVALID_CELL\",\"越界(99,0):400/INVALID_CELL\",\"非整数(1.5,3):400/INVALID_CELL\",\"op=toggle:400/INVALID_CELL\",\"缺 op:400/INVALID_CELL\",\"小车所在格(0,2):400/INVALID_CELL\"]"
+        },
+        {
+          "label": "非法请求后 obstacles 仍为空、原有运行不受影响（state 仍 EXECUTING）",
+          "pass": true,
+          "actual": "obstacles=[] state=EXECUTING"
+        }
+      ]
+    },
+    {
+      "id": "TC-B05-02",
+      "title": "config/default.json 十二常量与 core/constants.js 冻结导出一致",
+      "pass": true,
+      "actual": "config/default.json 共 12 个常量（kPort 3000、kCellSize 0.6、kCruiseSpeed 0.6、kStepMs 1000、kDwellTicks 2、kQueueCapacity 50、kRefreshMs 500、kPlanner \"bfs\"、kEventsKeep 50、kDbPath \"data/runtime/warehouse.db\"、kHistoryLimit 20、kHistoryMax 200），与 src/core/constants.js 的 CONFIG 冻结对象逐键一致（12/12）",
+      "checks": [
+        {
+          "label": "default.json 恰好 12 个键，键名与取值符合预期",
+          "pass": true,
+          "actual": "keys=12 same=true"
+        },
+        {
+          "label": "CONFIG 与 default.json 逐键相等（12/12）",
+          "pass": true,
+          "actual": "CONFIG keys=12"
+        }
+      ]
+    },
+    {
+      "id": "TC-B05-03",
+      "title": "基准测定复跑 3 次（rc.2 基线）：plan/tick/落库开销均远小于 kStepMs=1000 ms，数值与原始输出一致",
+      "pass": true,
+      "actual": "3 次复跑（commit de44f41，2026-12-28 23:47）单次均值：plan() 0.0095 / 0.0124 / 0.01 ms；tick() 0.0029 / 0.004 / 0.0033 ms；insertEvent 0.3927 / 0.3799 / 0.3754 ms；insertRecord 0.4068 / 0.4173 / 0.4024 ms。全部指标最大值 0.4173 ms < 1 ms（kStepMs=1000 ms 的 < 0.1%），与白天 rc.1 复跑（plan 0.0114~0.0134、tick 0.0026~0.0039、insertEvent 0.4809~0.5325、insertRecord 0.4805~0.5800 ms）同量级，结论不变：步进与落库开销远小于 1 s/步",
+      "checks": [
+        {
+          "label": "3 个原始文件均存在且 commit 均为 de44f41（1.0.0-rc.2，工作区干净无「未提交改动」标记）",
+          "pass": true,
+          "actual": "[\"de44f41\",\"de44f41\",\"de44f41\"]"
+        },
+        {
+          "label": "plan() 三次单次均值 0.0095 / 0.0124 / 0.01 ms：3 次同量级且均 < 1 ms",
+          "pass": true,
+          "actual": "0.0095 / 0.0124 / 0.01"
+        },
+        {
+          "label": "tick() 三次单次均值 0.0029 / 0.004 / 0.0033 ms：3 次同量级且均 < 1 ms",
+          "pass": true,
+          "actual": "0.0029 / 0.004 / 0.0033"
+        },
+        {
+          "label": "insertEvent 0.3927 / 0.3799 / 0.3754 ms；insertRecord 0.4068 / 0.4173 / 0.4024 ms：3 次同量级且均 < 1 ms",
+          "pass": true,
+          "actual": "0.3927/0.3799/0.3754 ; 0.4068/0.4173/0.4024"
+        },
+        {
+          "label": "全部指标最大值 0.4173 ms < 1 ms（kStepMs=1000 ms 的 0.1%），远小于 1000 ms 步进",
+          "pass": true,
+          "actual": "max=0.4173"
+        }
+      ]
+    },
+    {
+      "id": "TC-B05-04",
+      "title": "双算法对比复跑 3 次（rc.2 基线）：路径总长 417 一致、explored 少 74.1%、成功率 100%",
+      "pass": true,
+      "actual": "3 次复跑（每次 50 任务 × BFS/A* 各 3 轮，commit de44f41）：路径总长均 417/417、成功率均 150/150（100%）、explored 均 BFS 39.6600 / A* 10.2600（A* 少 74.1%），与 12/20 原记录及白天 rc.1 复跑一致；平均 costMs BFS 0.0257 / 0.0334 / 0.0280 ms、A* 0.0106 / 0.0151 / 0.0203 ms（A* 均更低，倍率 0.41× / 0.45× / 0.72×，耗时有宿主负载波动，稳定指标为路径总长与 explored）",
+      "checks": [
+        {
+          "label": "3 次对比均 6 行结果（BFS/A* 各 3 轮）成功 50/50、路径总长 417，commit 均为 de44f41",
+          "pass": true,
+          "actual": "[[6,\"de44f41\"],[6,\"de44f41\"],[6,\"de44f41\"]]"
+        },
+        {
+          "label": "explored：BFS 39.6600 / A* 10.2600、A* 少 74.1%（3 次一致）",
+          "pass": true,
+          "actual": "[\"39.6600/10.2600\",\"39.6600/10.2600\",\"39.6600/10.2600\"]"
+        },
+        {
+          "label": "平均 costMs：BFS 0.0257 / 0.0334 / 0.0280；A* 0.0106 / 0.0151 / 0.0203（每次 A* 都低于 BFS，倍率 0.41× / 0.45× / 0.72× 波动）",
+          "pass": true,
+          "actual": "[\"0.0257/0.0106\",\"0.0334/0.0151\",\"0.028/0.0203\"]"
+        },
+        {
+          "label": "3 次成功率均 150/150（100%）、路径总长均 417",
+          "pass": true,
+          "actual": "3/3 一致"
+        }
+      ]
+    },
+    {
+      "id": "TC-DOC-02",
+      "title": "README 与实现一致性静态核对（脚本/路由/常量/文档链接）",
+      "pass": true,
+      "actual": "package.json 五个脚本齐全（start / test / sim / compare / demo:multistop，目标文件均存在；test 已由 PR #69 限定为 tests/*.test.js）；server.js 17 条路由（含 /health + 16 条 /api/* + /api 兜底 404）；README 引用的 docs/ 路径 35 个全部存在；「17 条路由」「十二个常量」「npm test」「npm run sim」「npm run compare」「npm run demo:multistop」与当前版本号 1.0.0 均一致",
+      "checks": [
+        {
+          "label": "npm scripts 含 start/test/sim/compare/demo:multistop 且目标文件存在",
+          "pass": true,
+          "actual": "{\"start\":\"node src/server.js\",\"test\":\"node --test \\\"tests/*.test.js\\\"\",\"sim\":\"node scripts/measure-baseline.js\",\"compare\":\"node scripts/compare-algorithms.js\",\"demo:multistop\":\"node scripts/demo-multistop.js\"}"
+        },
+        {
+          "label": "server.js 路由 17 条（含 /health、16 条 /api/*）+ /api 兜底 404",
+          "pass": true,
+          "actual": "count=17"
+        },
+        {
+          "label": "README 中引用的 docs/ 文档路径全部存在",
+          "pass": true,
+          "actual": "links=35 missing=0"
+        },
+        {
+          "label": "README 写明「17 条路由」「配置常量（十二个）」「npm test」「npm run sim」「npm run compare」「npm run demo:multistop」与当前版本号",
+          "pass": true,
+          "actual": "六项关键词与版本号 1.0.0 均在"
+        }
+      ]
+    },
+    {
+      "id": "TC-B03-01",
+      "title": "T-001 单任务逐 tick 状态流转：规划→执行→停靠→完成→待命，共 16 tick（记录 ticks=15）",
+      "pass": true,
+      "actual": "逐 tick 轨迹：tick1 PLANNING（规划）→ tick2~12 EXECUTING（执行中，进度 1/12→11/12，小车 (0,0)→(0,10)）→ tick13~14 到站停靠 2 tick（仍 EXECUTING，12/12）→ tick15 DONE（完成，completedCount=1）→ tick16 回 IDLE（待命，task=null、running=false、stopReason=QUEUE_EMPTY）。共 16 tick；记录 DONE、ticks=15、pathPoints=12、waitTicks=0、algorithm=bfs；批次 manual 1/1、QUEUE_EMPTY、completedCount=1",
+      "checks": [
+        {
+          "label": "tick1：PLANNING「规划」、task=T-001、进度 0/0",
+          "pass": true,
+          "actual": "{\"tick\":1,\"state\":\"PLANNING\",\"stateLabel\":\"规划\",\"task\":\"T-001\",\"done\":0,\"total\":0,\"car\":null,\"comp\":0,\"running\":true,\"stop\":null}"
+        },
+        {
+          "label": "tick2~tick12：EXECUTING「执行中」，进度 1/12→11/12，小车 (0,0)→(0,10) 每 tick 走 1 格",
+          "pass": true,
+          "actual": "[{\"tick\":2,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":1,\"total\":12,\"car\":\"0,0\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":3,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":2,\"total\":12,\"car\":\"0,1\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":4,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":3,\"total\":12,\"car\":\"0,2\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":5,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":4,\"total\":12,\"car\":\"0,3\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":6,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":5,\"total\":12,\"car\":\"0,4\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":7,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":6,\"total\":12,\"car\":\"0,5\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":8,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":7,\"total\":12,\"car\":\"0,6\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":9,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":8,\"total\":12,\"car\":\"0,7\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":10,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":9,\"total\":12,\"car\":\"0,8\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":11,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":10,\"total\":12,\"car\":\"0,9\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":12,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":11,\"total\":12,\"car\":\"0,10\",\"comp\":0,\"running\":true,\"stop\":null}]"
+        },
+        {
+          "label": "tick13~tick14：到达 (0,11) 后停靠 2 tick（进度 12/12，仍 EXECUTING）",
+          "pass": true,
+          "actual": "[{\"tick\":13,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":12,\"total\":12,\"car\":\"0,11\",\"comp\":0,\"running\":true,\"stop\":null},{\"tick\":14,\"state\":\"EXECUTING\",\"stateLabel\":\"执行中\",\"task\":\"T-001\",\"done\":12,\"total\":12,\"car\":\"0,11\",\"comp\":0,\"running\":true,\"stop\":null}]"
+        },
+        {
+          "label": "tick15：DONE「完成」，completedCount=1；tick16：回 IDLE「待命」，task=null，running=false，stopReason=QUEUE_EMPTY",
+          "pass": true,
+          "actual": "[{\"tick\":15,\"state\":\"DONE\",\"stateLabel\":\"完成\",\"task\":\"T-001\",\"done\":12,\"total\":12,\"car\":\"0,11\",\"comp\":1,\"running\":true,\"stop\":null},{\"tick\":16,\"state\":\"IDLE\",\"stateLabel\":\"待命\",\"task\":null,\"done\":0,\"total\":0,\"car\":\"0,11\",\"comp\":1,\"running\":false,\"stop\":\"QUEUE_EMPTY\"}]"
+        },
+        {
+          "label": "落库记录：DONE、ticks=15、pathPoints=12、waitTicks=0、algorithm=bfs；批次 manual 1/1、QUEUE_EMPTY、completed 1",
+          "pass": true,
+          "actual": "rec={\"s\":\"DONE\",\"t\":15,\"p\":12} run={\"m\":\"manual\",\"rd\":1,\"st\":\"QUEUE_EMPTY\"}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B03-02",
+      "title": "10 条示例任务按优先级全部跑完：167 tick、10 条 DONE、顺序与预期一致",
+      "pass": true,
+      "actual": "载入 10 条 → 开始，手动推进 167 次后自动停：tick=167、stopReason=QUEUE_EMPTY、completedCount=10、failedCount=0、abortedCount=0、state=IDLE、queueSize=0；10 条记录全部 DONE/bfs，完成顺序 T-001→T-003→T-010→T-002→T-006→T-008→T-011→T-004→T-007→T-009（与优先级队列顺序一致）",
+      "checks": [
+        {
+          "label": "推进 167 次后自动停：tick=167、running=false、stopReason=QUEUE_EMPTY",
+          "pass": true,
+          "actual": "tick=167 steps=167 stop=QUEUE_EMPTY"
+        },
+        {
+          "label": "completedCount=10、failedCount=0、abortedCount=0、state=IDLE、queueSize=0、currentTaskId=null",
+          "pass": true,
+          "actual": "10/0/0 IDLE"
+        },
+        {
+          "label": "执行顺序：T-001,T-003,T-010,T-002,T-006,T-008,T-011,T-004,T-007,T-009",
+          "pass": true,
+          "actual": "T-001,T-003,T-010,T-002,T-006,T-008,T-011,T-004,T-007,T-009"
+        },
+        {
+          "label": "10 条记录全部 DONE、algorithm=bfs",
+          "pass": true,
+          "actual": "10 条"
+        }
+      ]
+    },
+    {
+      "id": "TC-E03-01",
+      "title": "调度统计与手算一致：总 157.0 s / 平均 15.7 s / 最长 24.0 s / 最短 10.0 s",
+      "pass": true,
+      "actual": "10 条记录 ticks（按完成序）：15、24、13、15、10、12、10、24、16、18，合计 157；stats：total 10、done 10、totalTicks 157、totalMs 157000（157.0 s）、avgMs 15700（15.7 s）、maxMs 24000（24.0 s，T-003/T-004 并列）、minMs 10000（10.0 s，T-006/T-011 并列）；与手算 ticks×1000 ms 逐字段一致",
+      "checks": [
+        {
+          "label": "各条 ticks：T-001 15、T-003 24、T-010 13、T-002 15、T-006 10、T-008 12、T-011 10、T-004 24、T-007 16、T-009 18（合计 157）",
+          "pass": true,
+          "actual": "按完成序=15,24,13,15,10,12,10,24,16,18 合计=157"
+        },
+        {
+          "label": "会话 stats：{total:10, done:10, failed:0, aborted:0, totalTicks:157, totalMs:157000, avgMs:15700, maxMs:24000, minMs:10000}",
+          "pass": true,
+          "actual": "{\"total\":10,\"done\":10,\"failed\":0,\"aborted\":0,\"totalTicks\":157,\"totalMs\":157000,\"avgMs\":15700,\"maxMs\":24000,\"minMs\":10000}"
+        },
+        {
+          "label": "手算 ticks×1000ms 与 stats 逐字段相等",
+          "pass": true,
+          "actual": "{\"totalTicks\":157,\"totalMs\":157000,\"avgMs\":15700,\"maxMs\":24000,\"minMs\":10000}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B03-04",
+      "title": "状态冲突：运行中重复启动 409 ALREADY_RUNNING；未运行 stop / interrupt 409 NOT_RUNNING",
+      "pass": true,
+      "actual": "运行中：POST /api/run → 409 ALREADY_RUNNING、POST /api/auto → 409 ALREADY_RUNNING；停止后（running=false）：POST /api/stop → 409 NOT_RUNNING、POST /api/interrupt → 409 NOT_RUNNING；服务不崩溃，状态一致",
+      "checks": [
+        {
+          "label": "运行中再次 /api/run 与 /api/auto → 409 ALREADY_RUNNING",
+          "pass": true,
+          "actual": "409/ALREADY_RUNNING ; 409/ALREADY_RUNNING"
+        },
+        {
+          "label": "未运行时 /api/stop → 409 NOT_RUNNING；再次 → 409 NOT_RUNNING；/api/interrupt → 409 NOT_RUNNING",
+          "pass": true,
+          "actual": "409/NOT_RUNNING ; 409/NOT_RUNNING"
+        },
+        {
+          "label": "停止后 state.running=false、state=IDLE、stopReason=ABORTED",
+          "pass": true,
+          "actual": "false/IDLE/ABORTED"
+        }
+      ]
+    },
+    {
+      "id": "TC-B03-05",
+      "title": "运行中 /api/stop：当前任务记 ABORTED（reason=ABORTED），stopReason=ABORTED，剩余任务留队列",
+      "pass": true,
+      "actual": "T-001 执行到 tick10 时 POST /api/stop → 200 {ok:true, stopReason:\"ABORTED\"}；state=IDLE、running=false、currentTaskId=null、queueSize=9（剩余 9 条留在队列）、abortedCount=1、lastError={taskId:\"T-001\", code:\"INTERRUPTED\", reason:\"ABORTED\"}；批次 stopReason=ABORTED、roundsDone=0、completedCount=0、abortedCount=1；记录 T-001 ABORTED、ticks=10、reason=ABORTED",
+      "checks": [
+        {
+          "label": "/api/stop → 200 {ok:true, stopReason:\"ABORTED\"}",
+          "pass": true,
+          "actual": "{\"ok\":true,\"stopReason\":\"ABORTED\"}"
+        },
+        {
+          "label": "停止后：running=false、stopReason=ABORTED、state=IDLE、currentTaskId=null、queueSize=9、abortedCount=1",
+          "pass": true,
+          "actual": "{\"running\":false,\"stop\":\"ABORTED\",\"state\":\"IDLE\",\"task\":null,\"q\":9,\"ab\":1}"
+        },
+        {
+          "label": "lastError={taskId:\"T-001\", code:\"INTERRUPTED\", reason:\"ABORTED\"}",
+          "pass": true,
+          "actual": "{\"taskId\":\"T-001\",\"code\":\"INTERRUPTED\",\"reason\":\"ABORTED\"}"
+        },
+        {
+          "label": "批次：stopReason=ABORTED、roundsDone=0、completedCount=0、abortedCount=1；记录：T-001 ABORTED、ticks=10、reason=ABORTED",
+          "pass": true,
+          "actual": "{\"rs\":\"ABORTED\",\"rd\":0,\"c\":0,\"a\":1} rec={\"t\":10,\"r\":\"ABORTED\"}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B03-03",
+      "title": "手动中断 /api/interrupt {reason:\"MANUAL\"}：当前任务记 ABORTED（ticks=5），下一 tick 自动派发下一任务，不重试",
+      "pass": true,
+      "actual": "T-001 执行到 tick5 时 POST /api/interrupt {reason:\"MANUAL\"} → 200 lastError={taskId:\"T-001\", code:\"INTERRUPTED\", reason:\"MANUAL\"}；中断后 state=IDLE、currentTaskId=null、running 仍 true、queueSize=9、abortedCount=1；tick6 自动派发下一任务 T-003（PLANNING，不重试 T-001）；最终 tick=156、completedCount=9、abortedCount=1、stopReason=QUEUE_EMPTY；记录中 ABORTED 仅 1 条（T-001、ticks=5、reason=MANUAL）",
+      "checks": [
+        {
+          "label": "/api/interrupt → 200 lastError={taskId:\"T-001\", code:\"INTERRUPTED\", reason:\"MANUAL\"}",
+          "pass": true,
+          "actual": "{\"taskId\":\"T-001\",\"code\":\"INTERRUPTED\",\"reason\":\"MANUAL\"}"
+        },
+        {
+          "label": "中断瞬间：state=IDLE、currentTaskId=null、running 保持 true、queueSize=9、abortedCount=1",
+          "pass": true,
+          "actual": "{\"state\":\"IDLE\",\"task\":null,\"running\":true,\"q\":9,\"ab\":1}"
+        },
+        {
+          "label": "下一 tick（tick6）派发下一任务 T-003（不重试 T-001）→ state=PLANNING、currentTaskId=T-003",
+          "pass": true,
+          "actual": "tick=6 PLANNING T-003"
+        },
+        {
+          "label": "跑完：tick=156、completedCount=9、abortedCount=1、stopReason=QUEUE_EMPTY；ABORTED 记录仅 1 条（T-001、ticks=5、reason=MANUAL）",
+          "pass": true,
+          "actual": "tick=156 comp=9 ab=1 abortedRecs=1"
+        }
+      ]
+    },
+    {
+      "id": "TC-E03-02",
+      "title": "统计含失败/中断记录：done 9 + aborted 1（totalTicks 147），以及 BLOCKED_START 失败单条（totalTicks 2），与手算一致",
+      "pass": true,
+      "actual": "场景①（TC-B03-03 同一轮：9 条 DONE + 1 条 ABORTED(ticks=5)）：total 10、done 9、failed 0、aborted 1、totalTicks 147（157−15+5）、totalMs 147000、avgMs 14700、maxMs 24000、minMs 5000（中断记录 ticks=5 计入最短）。场景②（reset 后仅 T-BAD 起点在货架）：total 1、done 0、failed 1、aborted 0、totalTicks 2、totalMs 2000、avgMs=maxMs=minMs=2000。两场景与手算逐字段一致（summary() 对总记录数做平均、极值取全部记录）",
+      "checks": [
+        {
+          "label": "9 完成 + 1 中断：stats = total 10 / done 9 / aborted 1 / totalTicks 147 / totalMs 147000 / avg 14700 / max 24000 / min 5000",
+          "pass": true,
+          "actual": "{\"total\":10,\"done\":9,\"failed\":0,\"aborted\":1,\"totalTicks\":147,\"totalMs\":147000,\"avgMs\":14700,\"maxMs\":24000,\"minMs\":5000}"
+        },
+        {
+          "label": "仅 1 条失败（BLOCKED_START，ticks=2）：stats = total 1 / done 0 / failed 1 / aborted 0 / totalTicks 2 / totalMs 2000 / avg=max=min=2000",
+          "pass": true,
+          "actual": "{\"total\":1,\"done\":0,\"failed\":1,\"aborted\":0,\"totalTicks\":2,\"totalMs\":2000,\"avgMs\":2000,\"maxMs\":2000,\"minMs\":2000}"
+        }
+      ]
+    },
+    {
+      "id": "TC-E05-01",
+      "title": "动态障碍 → 避让 → 重规划绕行 → 完成：tick5 AVOIDING、tick6 REPLANNED 19 步/20 点、tick27 DONE",
+      "pass": true,
+      "actual": "tick4 小车行至 (0,2) 时加动态障碍 (0,3)：tick5 进入 AVOIDING「避让」（事件 YIELD_START「下一步 (0,3) 被占用，进入避让」，小车停 (0,2)）；tick6 重规划成功（事件 REPLANNED「重规划成功：19 步 / 20 个路径点」+ YIELD_END）并恢复 EXECUTING，新路径 (0,2)→(0,1)→(0,0)→(1,0)→(2,0)→(3,0)→(3,1)…(3,6)→(2,6)→(1,6)→(0,6)→(0,7)…(0,11)；tick27 DONE、tick28 停表 QUEUE_EMPTY；记录 T-001 DONE、ticks=27、pathPoints=20、waitTicks=2；事件 YIELD_START→REPLANNED→YIELD_END 齐备",
+      "checks": [
+        {
+          "label": "tick4 后小车在 (0,2)，加障碍 (0,3) → 200 obstacles=[{r:0,c:3}]",
+          "pass": true,
+          "actual": "{\"ok\":true,\"obstacles\":[{\"r\":0,\"c\":3}]}"
+        },
+        {
+          "label": "tick5 进入避让：state=AVOIDING「避让」、小车停在 (0,2)、path 仍 12 点、事件 YIELD_START「下一步 (0,3) 被占用，进入避让」",
+          "pass": true,
+          "actual": "AVOIDING YIELD_START 下一步 (0,3) 被占用，进入避让"
+        },
+        {
+          "label": "tick6 重规划成功恢复执行：state=EXECUTING、path 20 点（19 步），事件 REPLANNED「重规划成功：19 步 / 20 个路径点」+ YIELD_END",
+          "pass": true,
+          "actual": "20 点 (0,2)→(0,1)→(0,0)→(1,0)→(2,0)→(3,0)→(3,1)→(3,2 ev=REPLANNED,YIELD_END"
+        },
+        {
+          "label": "绕行后完成：DONE 于 tick27、tick28 停表 QUEUE_EMPTY、completedCount=1",
+          "pass": true,
+          "actual": "tick=28 stop=QUEUE_EMPTY comp=1"
+        },
+        {
+          "label": "记录：T-001 DONE、ticks=27、pathPoints=20、waitTicks=2；事件历史 YIELD_START(seq8,t5) → REPLANNED(seq9,t6) → YIELD_END(seq10,t6)",
+          "pass": true,
+          "actual": "rec={\"t\":27,\"p\":20,\"w\":2} evs=8:5:YIELD_START 9:6:REPLANNED 10:6:YIELD_END"
+        }
+      ]
+    },
+    {
+      "id": "TC-E05-02",
+      "title": "动态障碍接口幂等：重复 add 不重复计数、remove 不存在格不报错、reset 清空障碍",
+      "pass": true,
+      "actual": "重复 add (0,3) 幂等（obstacles 仍 1 个）；add (3,1)、(3,2) 后按 (r,c) 排序为 [{0,3},{3,1},{3,2}]；remove (3,2) 两次均 200，第二次幂等；POST /api/reset 后 obstacles=[]、state=IDLE、tick=0、queueSize=0、events 仅 1 条 RESET",
+      "checks": [
+        {
+          "label": "重复 add (0,3) → obstacles 仍 3 个且按 r,c 排序",
+          "pass": true,
+          "actual": "[{\"r\":0,\"c\":3},{\"r\":3,\"c\":1},{\"r\":3,\"c\":2}]"
+        },
+        {
+          "label": "remove (3,2) 两次 → 均 200，第一次移除、第二次幂等（剩 2 个）",
+          "pass": true,
+          "actual": "[{\"r\":0,\"c\":3},{\"r\":3,\"c\":1}]"
+        },
+        {
+          "label": "reset 后 obstacles=[]、state=IDLE、tick=0、queueSize=0、events 仅 1 条 RESET",
+          "pass": true,
+          "actual": "{\"ob\":[],\"tick\":0,\"ev\":[\"RESET\"]}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B04-01",
+      "title": "看板页面与静态资源：GET / 200、关键元素与按钮齐全、app.js 可访问",
+      "pass": true,
+      "actual": "GET / 返回 200（text/html），页面含「智慧仓储 · 调度看板」与 17 个关键元素 id（line1、line2、load、load-multi、run、step、interrupt、reset、rounds、auto、algo、history-clear、map、history、state、msg、queue-mode）齐全；含「点通道空格可加 / 删动态障碍」提示、图例「途经站」与「载入多站点」按钮；GET /app.js 200，引用 /api/config、/api/state、/api/history",
+      "checks": [
+        {
+          "label": "GET / → 200、Content-Type text/html、标题「智慧仓储 · 调度看板」",
+          "pass": true,
+          "actual": "200 text/html; charset=utf-8"
+        },
+        {
+          "label": "17 个关键元素 id 全部存在：line1/line2/load/load-multi/run/step/interrupt/reset/rounds/auto/algo/history-clear/map/history/state/msg/queue-mode",
+          "pass": true,
+          "actual": "missing=无"
+        },
+        {
+          "label": "页面含新增提示与图例：「点通道空格可加 / 删动态障碍」、图例「途经站」、按钮「载入多站点」",
+          "pass": true,
+          "actual": "三处文案均在"
+        },
+        {
+          "label": "GET /app.js → 200 且引用 /api/state、/api/history、/api/config",
+          "pass": true,
+          "actual": "200 len=16873"
+        }
+      ]
+    },
+    {
+      "id": "TC-B04-02",
+      "title": "看板两行文本与同一刻 /api/state 逐字一致（5 个冻结状态，无头 Chrome 实渲染 DOM）",
+      "pass": true,
+      "actual": "无头 Chrome 实渲染看板，5+1 个冻结状态逐一比对：#line1、#line2、#state、#size 文本与同一刻 /api/state 字段拼接结果逐字一致（6/6）——初始待命「当前任务：— ｜ 状态：待命 / 进度：0/0 个路径点 ｜ 累计完成：0 / 0 / 50」、已载入 10 条「… / 10 / 50」、执行中「当前任务：T-001 ｜ 状态：执行中 / 进度：3/12 个路径点 ｜ 累计完成：0」、避让「… 状态：避让」、完成「… 状态：完成 / 12/12 … 累计完成：1」、停表「当前任务：— ｜ 状态：待命 / 0/0 … 累计完成：1」；DOM 原文存 dom/*.html",
+      "checks": [
+        {
+          "label": "状态1 初始待命（空队列）：DOM 文本与同一刻快照逐字一致（line1 / line2 / state / size）",
+          "pass": true,
+          "actual": "{\"line1\":\"当前任务：— ｜ 状态：待命\",\"line2\":\"进度：0/0 个路径点 ｜ 累计完成：0\",\"state\":\"待命\",\"size\":\"0 / 50\"}"
+        },
+        {
+          "label": "状态2 已载入 10 条待命：DOM 文本与同一刻快照逐字一致（line1 / line2 / state / size）",
+          "pass": true,
+          "actual": "{\"line1\":\"当前任务：— ｜ 状态：待命\",\"line2\":\"进度：0/0 个路径点 ｜ 累计完成：0\",\"state\":\"待命\",\"size\":\"10 / 50\"}"
+        },
+        {
+          "label": "状态3 执行中（T-001，3/12）：DOM 文本与同一刻快照逐字一致（line1 / line2 / state / size）",
+          "pass": true,
+          "actual": "{\"line1\":\"当前任务：T-001 ｜ 状态：执行中\",\"line2\":\"进度：3/12 个路径点 ｜ 累计完成：0\",\"state\":\"执行中\",\"size\":\"0 / 50\"}"
+        },
+        {
+          "label": "状态4 避让（AVOIDING）：DOM 文本与同一刻快照逐字一致（line1 / line2 / state / size）",
+          "pass": true,
+          "actual": "{\"line1\":\"当前任务：T-001 ｜ 状态：避让\",\"line2\":\"进度：3/12 个路径点 ｜ 累计完成：0\",\"state\":\"避让\",\"size\":\"0 / 50\"}"
+        },
+        {
+          "label": "状态5 完成（DONE，12/12，累计完成 1）：DOM 文本与同一刻快照逐字一致（line1 / line2 / state / size）",
+          "pass": true,
+          "actual": "{\"line1\":\"当前任务：T-001 ｜ 状态：完成\",\"line2\":\"进度：20/20 个路径点 ｜ 累计完成：1\",\"state\":\"完成\",\"size\":\"0 / 50\"}"
+        },
+        {
+          "label": "状态6 完成后回待命并停表：DOM 文本与同一刻快照逐字一致（line1 / line2 / state / size）",
+          "pass": true,
+          "actual": "{\"line1\":\"当前任务：— ｜ 状态：待命\",\"line2\":\"进度：0/0 个路径点 ｜ 累计完成：1\",\"state\":\"待命\",\"size\":\"0 / 50\"}"
+        }
+      ]
+    },
+    {
+      "id": "TC-B04-03",
+      "title": "看板轮询与按钮接线静态核对（每 kRefreshMs 拉取 /api/state + /api/history；9 个动作全部映射接口）",
+      "pass": true,
+      "actual": "代码走查 src/public/app.js（451 行）+ GET /api/config：轮询间隔取 kRefreshMs（默认 500 ms）执行 setInterval(loadAll, refreshMs())，每次 Promise.all 并行拉 /api/state 与 /api/history，按请求序号丢弃过期响应，失败保留上次数据并提示「数据过期（保留上次数据）」；19 项检查全部命中：载入示例 / 载入多站点（再次点击取消）/ 开始 / 停止 / 单步 / 中断 / 重置 / 自动执行（轮数 1~50 前端校验）/ 算法切换 / 清空历史（先 window.confirm）/ 点地图加删障碍 / 激活态与徽标 / 按 currentTask 画起终点 均一一映射到对应 POST 路由",
+      "checks": [
+        {
+          "label": "19 项静态核对全部命中",
+          "pass": true,
+          "actual": "failed=无"
+        },
+        {
+          "label": "默认 kRefreshMs=500，与 setInterval(loadAll, refreshMs()) 一致",
+          "pass": true,
+          "actual": "kRefreshMs=500"
+        }
+      ]
+    },
+    {
+      "id": "TC-B04-04",
+      "title": "快照 currentTask：待命为 null；普通任务 {id,from,to,stops:[]}；多站点任务带 stops 数组；停表/重置后回 null",
+      "pass": true,
+      "actual": "GET /api/state 的 currentTask 字段：初始待命 null；普通任务 T-001 派发后（PLANNING）{id:\"T-001\", from:{r:0,c:0}, to:{r:0,c:11}, stops:[]}；多站点 M-007（EXECUTING、停靠前）{id:\"M-007\", from:{r:0,c:0}, to:{r:9,c:11}, stops:[{r:9,c:0},{r:0,c:11}]}，同刻 stops={total:2,visited:0}；POST /api/stop 后与 POST /api/reset 后均回 null，无残留。看板据此只画当前任务的 1 个起点 / 按序途经站 / 1 个终点",
+      "checks": [
+        {
+          "label": "待命（空队列）currentTask=null、currentTaskId=null",
+          "pass": true,
+          "actual": "null"
+        },
+        {
+          "label": "普通任务 T-001 运行中：currentTask={id:\"T-001\", from:{0,0}, to:{0,11}, stops:[]}",
+          "pass": true,
+          "actual": "{\"id\":\"T-001\",\"from\":{\"r\":0,\"c\":0},\"to\":{\"r\":0,\"c\":11},\"stops\":[]}"
+        },
+        {
+          "label": "多站点任务 M-007 EXECUTING：currentTask={id:\"M-007\", from:{0,0}, to:{9,11}, stops:[(9,0),(0,11)]}（顺序与录入一致）；快照 stops={total:2, visited:0}",
+          "pass": true,
+          "actual": "{\"id\":\"M-007\",\"from\":{\"r\":0,\"c\":0},\"to\":{\"r\":9,\"c\":11},\"stops\":[{\"r\":9,\"c\":0},{\"r\":0,\"c\":11}]}"
+        },
+        {
+          "label": "stop 后、reset 后 currentTask 均回 null（不残留上一任务）",
+          "pass": true,
+          "actual": "null / null"
+        }
+      ]
+    },
+    {
+      "id": "TC-E02-01",
+      "title": "多站点示例载入（3 条，途经 2/3/4 站）：全部受理，队列按优先级排序且 stops 顺序保留",
+      "pass": true,
+      "actual": "POST /api/tasks/load-sample（示例集换成 data/tasks/sample-multistop.json）→ 200 added=[\"M-001\",\"M-002\",\"M-003\"]、rejected=[]、queueSize=3；队列按优先级排序：M-001(high，途经 (9,0)→(0,11) 共 2 站) → M-002(normal，途经 (3,3)→(6,6)→(9,11) 共 3 站) → M-003(low，途经 (0,9)→(3,6)→(6,3)→(9,0) 共 4 站)，stops 顺序原样保留",
+      "checks": [
+        {
+          "label": "load-sample → added=[\"M-001\",\"M-002\",\"M-003\"]、rejected=[]、queueSize=3",
+          "pass": true,
+          "actual": "{\"ok\":true,\"added\":[\"M-001\",\"M-002\",\"M-003\"],\"duplicates\":[],\"rejected\":[],\"queueSize\":3}"
+        },
+        {
+          "label": "队列顺序 high(M-001 2 站) → normal(M-002 3 站) → low(M-003 4 站)，stops 逐站一致",
+          "pass": true,
+          "actual": "[{\"id\":\"M-001\",\"p\":\"high\",\"stops\":[{\"r\":9,\"c\":0},{\"r\":0,\"c\":11}]},{\"id\":\"M-002\",\"p\":\"normal\",\"stops\":[{\"r\":3,\"c\":3},{\"r\":6,\"c\":6},{\"r\":9,\"c\":11}]},{\"id\":\"M-003\",\"p\":\"low\",\"stops\":[{\"r\":0,\"c\":9},{\"r\":3,\"c\":6},{\"r\":6,\"c\":3},{\"r\":9,\"c\":0}]}]"
+        }
+      ]
+    },
+    {
+      "id": "TC-E02-02",
+      "title": "多站点任务 M-001 分段规划与到站停靠：39 点/38 步、到站 2/2、46 tick 完成",
+      "pass": true,
+      "actual": "录入带 stops 的任务 M-001（(0,0) → 途经 (9,0) → (0,11) → (9,11)）：tick1 PLANNING，tick2 EXECUTING，路径 39 点 / 38 步（= 9 + 20 + 9，三段最短之和），PLAN_OK 消息「规划成功：38 步 / 39 个路径点（bfs，途经 2 站）」；到站事件 tick11 STOP_ARRIVED 1/2 (9,0) → tick13 STOP_DEPARTED → tick33 STOP_ARRIVED 2/2 (0,11) → tick35 STOP_DEPARTED（每站停靠 kDwellTicks=2）；途中快照 stops {total:2, visited:1}；tick46 DONE 快照 stops {total:2, visited:2}、进度 39/39；记录 DONE、ticks=46、pathPoints=39、waitTicks=0（stops 进度在快照 `stops` 字段，历史记录表按原 4 表结构不新增列），随后自动停表 QUEUE_EMPTY",
+      "checks": [
+        {
+          "label": "任务受理 added=[\"M-001\"]；tick1 PLANNING；tick2 EXECUTING，路径 39 点、进度 1/39",
+          "pass": true,
+          "actual": "t1=PLANNING t2=EXECUTING len=39 prog=1/39"
+        },
+        {
+          "label": "PLAN_OK 消息「规划成功：38 步 / 39 个路径点（bfs，途经 2 站）」；起点 (0,0)、终点 (9,11)",
+          "pass": true,
+          "actual": "规划成功：38 步 / 39 个路径点（bfs，途经 2 站） 起={\"r\":0,\"c\":0} 终={\"r\":9,\"c\":11}"
+        },
+        {
+          "label": "途中快照 stops={total:2, visited:1}（到达第 1 站停靠中，任务仍为 M-001、EXECUTING）",
+          "pass": true,
+          "actual": "{\"tick\":11,\"state\":\"EXECUTING\",\"stops\":{\"total\":2,\"visited\":1},\"progress\":{\"done\":10,\"total\":39},\"currentTaskId\":\"M-001\",\"carrier\":{\"r\":9,\"c\":0}}"
+        },
+        {
+          "label": "到站事件逐条一致：tick11 到 1/2 (9,0) → tick13 离站 → tick33 到 2/2 (0,11) → tick35 离站",
+          "pass": true,
+          "actual": "[\"11:STOP_ARRIVED:到达途经站 1/2：(9,0)\",\"13:STOP_DEPARTED:离开途经站 1/2，前往下一站\",\"33:STOP_ARRIVED:到达途经站 2/2：(0,11)\",\"35:STOP_DEPARTED:离开途经站 2/2，前往下一站\"]"
+        },
+        {
+          "label": "终态：tick46 DONE 快照 stops={total:2,visited:2}、进度 39/39、completedCount=1；记录 DONE / ticks=46 / pathPoints=39 / waitTicks=0；自动停 QUEUE_EMPTY",
+          "pass": true,
+          "actual": "{\"done\":{\"tick\":46,\"state\":\"DONE\",\"stops\":{\"total\":2,\"visited\":2},\"progress\":{\"done\":39,\"total\":39},\"currentTaskId\":\"M-001\",\"completedCount\":1},\"stop\":\"QUEUE_EMPTY\",\"rec\":{\"s\":\"DONE\",\"t\":46,\"p\":39}}"
+        }
+      ]
+    },
+    {
+      "id": "TC-E02-03",
+      "title": "多站点 BFS / A* 一致：同一任务均为 38 步 / 39 点、46 tick 完成，PLAN_OK 标注（astar…）",
+      "pass": true,
+      "actual": "POST /api/config {algorithm:\"astar\"} 后重跑 M-001：路径 39 点、PLAN_OK「规划成功：38 步 / 39 个路径点（astar，途经 2 站）」；tick46 DONE 快照 stops {total:2, visited:2}，记录 DONE、ticks=46、pathPoints=39、algorithm=astar——与 BFS 的步数、路径点数、用时完全一致",
+      "checks": [
+        {
+          "label": "切换 astar 后规划 M-001：路径 39 点，PLAN_OK「规划成功：38 步 / 39 个路径点（astar，途经 2 站）」",
+          "pass": true,
+          "actual": "规划成功：38 步 / 39 个路径点（astar，途经 2 站）"
+        },
+        {
+          "label": "A* 记录：tick46 DONE 快照 stops={2,2}、记录 DONE / ticks=46 / pathPoints=39 / algorithm=astar；与 BFS 完全一致",
+          "pass": true,
+          "actual": "{\"done\":{\"tick\":46,\"stops\":{\"total\":2,\"visited\":2},\"progress\":{\"done\":39,\"total\":39}},\"rec\":{\"s\":\"DONE\",\"t\":46,\"p\":39,\"a\":\"astar\"}}"
+        }
+      ]
+    },
+    {
+      "id": "TC-E02-04",
+      "title": "非法 stops 一律 INVALID_TASK：非数组 / >4 站 / 越界 / 连续重复 / 首站即起点 / 末站即终点；合法任务照常入队",
+      "pass": true,
+      "actual": "批量提交 7 条（6 条非法 stops + 1 条合法）：5 站（超过上限 4）、首站即起点 (0,0)、途经站越界 (10,0)、连续重复 (9,0)→(9,0)、stops 非数组（字符串 \"x\"）、末站即终点 (9,11) 共 6 条全部 rejected（index 0~5，reason=\"INVALID_TASK\"）；合法任务 S-OK（途经 1 站 (9,0)）正常入队（added=[\"S-OK\"]，queueSize=1，stops 原样保留）",
+      "checks": [
+        {
+          "label": "6 条非法 stops 全部 rejected（index 0~5，理由 INVALID_TASK），合法 S-OK 入队",
+          "pass": true,
+          "actual": "added=[\"S-OK\"] rejected=[{\"index\":0,\"reason\":\"INVALID_TASK\"},{\"index\":1,\"reason\":\"INVALID_TASK\"},{\"index\":2,\"reason\":\"INVALID_TASK\"},{\"index\":3,\"reason\":\"INVALID_TASK\"},{\"index\":4,\"reason\":\"INVALID_TASK\"},{\"index\":5,\"reason\":\"INVALID_TASK\"}]"
+        },
+        {
+          "label": "队列仅 S-OK，且 stops 原样保留 [{r:9,c:0}]",
+          "pass": true,
+          "actual": "[{\"id\":\"S-OK\",\"stops\":[{\"r\":9,\"c\":0}]}]"
+        }
+      ]
+    },
+    {
+      "id": "TC-E01-01",
+      "title": "自动调度 2 轮：一键启动、每轮 10 条自动重装、跑完自动停（ROUNDS_DONE，334 tick / 20 条 DONE）",
+      "pass": true,
+      "actual": "载入 10 条示例后 POST /api/auto {rounds:2} → 200 {ok:true, running:true, auto:{rounds:2, round:1}}；手动推进 334 次（每轮 167 tick）后自动停：tick=334、running=false、stopReason=\"ROUNDS_DONE\"、state=IDLE、auto={active:false, round:2, rounds:2}；两轮各 10 条全部完成：记录 20 条 DONE、会话 stats total=20 / done=20 / failed=0 / aborted=0 / totalTicks=314；批次行 mode=auto、roundsPlanned=2、roundsDone=2、stopReason=ROUNDS_DONE、completedCount=20",
+      "checks": [
+        {
+          "label": "POST /api/auto {rounds:2} → 200 {ok:true, running:true, auto:{rounds:2, round:1}}",
+          "pass": true,
+          "actual": "{\"ok\":true,\"running\":true,\"auto\":{\"rounds\":2,\"round\":1}}"
+        },
+        {
+          "label": "推进 334 次后自动停：tick=334、running=false、stopReason=ROUNDS_DONE、state=IDLE、auto.active=false",
+          "pass": true,
+          "actual": "steps=334 tick=334 stop=ROUNDS_DONE state=IDLE auto={\"active\":false,\"round\":2,\"rounds\":2}"
+        },
+        {
+          "label": "30 条以内记录共 20 条 DONE（10 个任务 × 2 轮），stats total=20 done=20 failed=0 aborted=0、totalTicks=314",
+          "pass": true,
+          "actual": "{\"total\":20,\"stats\":{\"total\":20,\"done\":20,\"failed\":0,\"aborted\":0,\"totalTicks\":314,\"totalMs\":314000,\"avgMs\":15700,\"maxMs\":24000,\"minMs\":10000}}"
+        },
+        {
+          "label": "批次记录：mode=auto、roundsPlanned=2、roundsDone=2、stopReason=ROUNDS_DONE、completedCount=20",
+          "pass": true,
+          "actual": "{\"mode\":\"auto\",\"rp\":2,\"rd\":2,\"stop\":\"ROUNDS_DONE\",\"c\":20}"
+        }
+      ]
+    },
+    {
+      "id": "TC-E01-02",
+      "title": "自动调度中途强制中止：/api/stop → ABORTED、当前任务记 ABORTED、批次 roundsDone=0",
+      "pass": true,
+      "actual": "载入 10 条后 POST /api/auto {rounds:3} → 200（auto={active:true, round:1, rounds:3}）；推进 5 次（tick=5，T-001 执行中 4/12）时 POST /api/stop → 200 {ok:true, stopReason:\"ABORTED\"}；state 回 IDLE、running=false、auto.active=false、abortedCount=1、lastError={taskId:\"T-001\", code:\"INTERRUPTED\", reason:\"ABORTED\"}、队列剩 9 条；记录 T-001 ABORTED（ticks=5、reason=ABORTED）；批次 mode=auto、roundsDone=0、stopReason=ABORTED、completedCount=0、abortedCount=1；事件含 AUTO_STOPPED:自动调度被中止（ABORTED）与 RUN_STOPPED:停止运行：ABORTED",
+      "checks": [
+        {
+          "label": "POST /api/auto {rounds:3} → 200；推进 5 次后 tick=5、T-001 执行中（progress 4/12）、auto={active:true,round:1,rounds:3}",
+          "pass": true,
+          "actual": "tick=5 task=T-001 state=EXECUTING auto={\"active\":true,\"round\":1,\"rounds\":3}"
+        },
+        {
+          "label": "POST /api/stop → 200 {ok:true, stopReason:\"ABORTED\"}；running=false、state=IDLE、auto.active=false、abortedCount=1、lastError={taskId:\"T-001\",code:\"INTERRUPTED\",reason:\"ABORTED\"}",
+          "pass": true,
+          "actual": "{\"stop\":{\"ok\":true,\"stopReason\":\"ABORTED\"},\"lastError\":{\"taskId\":\"T-001\",\"code\":\"INTERRUPTED\",\"reason\":\"ABORTED\"}}"
+        },
+        {
+          "label": "剩余 9 条留在队列；记录 T-001 ABORTED（ticks=5、reason=ABORTED）；批次 mode=auto、roundsDone=0、stopReason=ABORTED、completedCount=0、abortedCount=1",
+          "pass": true,
+          "actual": "{\"q\":9,\"rec\":{\"t\":\"ABORTED\",\"tk\":5,\"r\":\"ABORTED\"},\"run\":{\"rd\":0,\"stop\":\"ABORTED\",\"c\":0,\"a\":1}}"
+        },
+        {
+          "label": "事件含 AUTO_STOPPED「自动调度被中止（ABORTED）」与 RUN_STOPPED「停止运行：ABORTED」",
+          "pass": true,
+          "actual": "AUTO_STOPPED:自动调度被中止（ABORTED） / RUN_STOPPED:停止运行：ABORTED"
+        }
+      ]
+    },
+    {
+      "id": "DB-01",
+      "title": "/health：{ok:true, name:\"warehouse-sim\", version:\"1.0.0\", db:\"ok\"}",
+      "pass": true,
+      "actual": "HTTP 200 {\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0\",\"db\":\"ok\"}（版本号来自 package.json；db:\"ok\" 表示写库无失败计数）",
+      "checks": [
+        {
+          "label": "返回体与预期逐字段一致",
+          "pass": true,
+          "actual": "{\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0\",\"db\":\"ok\"}"
+        }
+      ]
+    },
+    {
+      "id": "DB-02",
+      "title": "入队即落库：载入示例后 tasks 10 行（run_id NULL）、events 12 行、无 runs/records",
+      "pass": true,
+      "actual": "载入示例（未开始运行）后直读库：runs 0、tasks 10（10 行 run_id 均为 NULL，因入队时无打开批次）、task_records 0、events 12（TASK_ENQUEUED×10 + TASK_REJECTED×2：T-005/T-012 重复被忽略）",
+      "checks": [
+        {
+          "label": "HTTP 200、added 10 / duplicates 2",
+          "pass": true,
+          "actual": "10/2"
+        },
+        {
+          "label": "表计数：runs 0、tasks 10、task_records 0、events 12",
+          "pass": true,
+          "actual": "{\"runs\":0,\"tasks\":10,\"task_records\":0,\"events\":12}"
+        },
+        {
+          "label": "tasks 表 10 行 run_id 均为 NULL；events 为 TASK_ENQUEUED×10 + TASK_REJECTED×2",
+          "pass": true,
+          "actual": "nullRun=10 types=[{\"type\":\"TASK_ENQUEUED\",\"c\":10},{\"type\":\"TASK_REJECTED\",\"c\":2}]"
+        }
+      ]
+    },
+    {
+      "id": "DB-03",
+      "title": "跑完 10 条全部落库：runs 1、task_records 10（DONE）、events 171；逐条 ticks/pathPoints 与预期一致",
+      "pass": true,
+      "actual": "跑完 10 条后直读库：runs 1、tasks 10、task_records 10、events 171（入队 12 + 本轮 159）；runs#1 = manual / bfs / rounds 1/1 / QUEUE_EMPTY / completed 10 / failed 0 / aborted 0；10 条记录（按写入序）：T-001 DONE 15/12、T-003 24/21、T-010 13/10、T-002 15/12、T-006 10/7、T-008 12/9、T-011 10/7、T-004 24/21、T-007 16/13、T-009 18/15（ticks/pathPoints），run_id 均为 1、algorithm bfs、wait_ticks 0、reason null",
+      "checks": [
+        {
+          "label": "跑完：tick=167、completedCount=10、stopReason=QUEUE_EMPTY",
+          "pass": true,
+          "actual": "167/10/QUEUE_EMPTY"
+        },
+        {
+          "label": "表计数：runs 1、tasks 10、task_records 10、events 171（10+2 入队/拒绝 + 159 本轮）",
+          "pass": true,
+          "actual": "{\"runs\":1,\"tasks\":10,\"task_records\":10,\"events\":171}"
+        },
+        {
+          "label": "runs#1：mode manual、algorithm bfs、rounds_planned 1、rounds_done 1、stop_reason QUEUE_EMPTY、completed_count 10、failed 0、aborted 0",
+          "pass": true,
+          "actual": "{\"m\":\"manual\",\"a\":\"bfs\",\"rp\":1,\"rd\":1,\"sr\":\"QUEUE_EMPTY\",\"c\":10}"
+        },
+        {
+          "label": "10 条记录逐条：task_id/status/ticks/path_points 与预期一致，run_id 均为 1、wait_ticks=0、reason=null、algorithm=bfs",
+          "pass": true,
+          "actual": "[[\"T-001\",\"DONE\",15,12],[\"T-003\",\"DONE\",24,21],[\"T-010\",\"DONE\",13,10],[\"T-002\",\"DONE\",15,12],[\"T-006\",\"DONE\",10,7],[\"T-008\",\"DONE\",12,9],[\"T-011\",\"DONE\",10,7],[\"T-004\",\"DONE\",24,21],[\"T-007\",\"DONE\",16,13],[\"T-009\",\"DONE\",18,15]]"
+        }
+      ]
+    },
+    {
+      "id": "DB-04",
+      "title": "GET /api/history 总览：stats 汇总 + records（最近 20 条，id 倒序）+ runs（最近 10 个，id 倒序）",
+      "pass": true,
+      "actual": "GET /api/history → 200：stats 与会话一致（total 10 / done 10 / totalTicks 157 / totalMs 157000 / avg 15700 / max 24000 / min 10000）；records 10 条按 id 倒序（10→1，首条 T-009 DONE），字段齐全（id, runId, taskId, status, ticks, pathPoints, waitTicks, reason, algorithm, createdAt）；runs 1 条（#1 manual / bfs / 1-1 / QUEUE_EMPTY / completed 10）",
+      "checks": [
+        {
+          "label": "HTTP 200 ok=true；stats={total:10, done:10, failed:0, aborted:0, totalTicks:157, totalMs:157000, avgMs:15700, maxMs:24000, minMs:10000}",
+          "pass": true,
+          "actual": "{\"total\":10,\"done\":10,\"failed\":0,\"aborted\":0,\"totalTicks\":157,\"totalMs\":157000,\"avgMs\":15700,\"maxMs\":24000,\"minMs\":10000}"
+        },
+        {
+          "label": "records 长度 10、id 降序 10→1、首条 T-009、字段齐全",
+          "pass": true,
+          "actual": "len=10 first=T-009 keys=algorithm,createdAt,id,pathPoints,reason,runId,status,taskId,ticks,waitTicks"
+        },
+        {
+          "label": "runs 长度 1、id=1、mode manual、roundsDone 1/1、stopReason QUEUE_EMPTY、completedCount 10",
+          "pass": true,
+          "actual": "{\"id\":1,\"mode\":\"manual\",\"algorithm\":\"bfs\",\"roundsPlanned\":1,\"roundsDone\":1,\"startedAt\":\"2026-12-30T09:01:42.424Z\",\"endedAt\":\"2026-12-30T09:01:42.763Z\",\"stopReason\":\"QUEUE_EMPTY\",\"completedCount\":10,\"failedCount\":0,\"abortedCount\":0}"
+        }
+      ]
+    },
+    {
+      "id": "DB-05",
+      "title": "GET /api/history/records 分页：limit=2&offset=1 → total 10，返回 id 9、8（T-007、T-004）",
+      "pass": true,
+      "actual": "limit=2&offset=1 → total 10、limit 2、offset 1、records=[id 9 T-007, id 8 T-004]（id 倒序跳过最新 1 条）；offset=9 → 1 条（id 1 T-001）；offset=10 → 空数组，total 仍 10",
+      "checks": [
+        {
+          "label": "total=10、limit=2、offset=1、records=[id 9(T-007), id 8(T-004)]",
+          "pass": true,
+          "actual": "{\"total\":10,\"ids\":[9,8],\"t\":[\"T-007\",\"T-004\"]}"
+        },
+        {
+          "label": "offset=9 → 只剩 1 条（id=1，T-001）；offset=10 → 空数组",
+          "pass": true,
+          "actual": "len@9=1"
+        }
+      ]
+    },
+    {
+      "id": "DB-06",
+      "title": "历史记录过滤（status / taskId）与非法查询参数 → 400 INVALID_QUERY",
+      "pass": true,
+      "actual": "status=DONE → total 10；status=FAILED / ABORTED → total 0；taskId=T-001 → total 1（DONE、ticks 15、pathPoints 12）。8 组非法参数全部 400 INVALID_QUERY：limit=0、limit=201、limit=abc、limit=1.5、offset=-1、offset=abc、status=XX、taskId 101 字符",
+      "checks": [
+        {
+          "label": "status=DONE → total 10；FAILED → 0；ABORTED → 0",
+          "pass": true,
+          "actual": "10/0/0"
+        },
+        {
+          "label": "taskId=T-001 → total 1、T-001 DONE ticks 15 pathPoints 12",
+          "pass": true,
+          "actual": "{\"id\":1,\"runId\":1,\"taskId\":\"T-001\",\"status\":\"DONE\",\"ticks\":15,\"pathPoints\":12,\"waitTicks\":0,\"reason\":null,\"algorithm\":\"bfs\",\"createdAt\":\"2026-12-30T09:01:42.453Z\"}"
+        },
+        {
+          "label": "8 组非法参数全部 400 INVALID_QUERY",
+          "pass": true,
+          "actual": "[{\"qs\":\"limit=0\",\"status\":400,\"reason\":\"INVALID_QUERY\"},{\"qs\":\"limit=201\",\"status\":400,\"reason\":\"INVALID_QUERY\"},{\"qs\":\"limit=abc\",\"status\":400,\"reason\":\"INVALID_QUERY\"},{\"qs\":\"limit=1.5\",\"status\":400,\"reason\":\"INVALID_QUERY\"},{\"qs\":\"offset=-1\",\"status\":400,\"reason\":\"INVALID_QUERY\"},{\"qs\":\"offset=abc\",\"status\":400,\"reason\":\"INVALID_QUERY\"},{\"qs\":\"status=XX\",\"status\":400,\"reason\":\"INVALID_QUERY\"},{\"qs\":\"taskId=101字符\",\"status\":400,\"reason\":\"INVALID_QUERY\"}]"
+        }
+      ]
+    },
+    {
+      "id": "DB-07",
+      "title": "GET /api/history/events：默认 50 条、runId 过滤、按 seq 升序、非法参数 400",
+      "pass": true,
+      "actual": "默认 limit=50 → 最近 50 条事件，seq 122→171 连续升序；runId=1&limit=200 → 159 条（seq 13→171），类型计数 RUN_STARTED 1 / DISPATCHED 10 / PLAN_OK 10 / MOVED 117 / DWELL 10 / TASK_DONE 10 / RUN_STOPPED 1；runId=999 → []；runId=0、runId=abc、limit=0 → 400 INVALID_QUERY",
+      "checks": [
+        {
+          "label": "默认返回 50 条（最近 50 条），seq 连续且严格升序（122→171）",
+          "pass": true,
+          "actual": "len=50 seq=122→171 asc=true"
+        },
+        {
+          "label": "runId=1&limit=200 → 159 条（seq 13→171 连续），类型计数 DISPATCHED 10 / PLAN_OK 10 / MOVED 117 / DWELL 10 / TASK_DONE 10 / RUN_STARTED 1 / RUN_STOPPED 1",
+          "pass": true,
+          "actual": "len=159 counts={\"RUN_STARTED\":1,\"DISPATCHED\":10,\"PLAN_OK\":10,\"MOVED\":117,\"DWELL\":10,\"TASK_DONE\":10,\"RUN_STOPPED\":1}"
+        },
+        {
+          "label": "runId=999 → events=[]；非法 runId=0 / runId=abc / limit=0 → 400 INVALID_QUERY",
+          "pass": true,
+          "actual": "empty=0"
+        }
+      ]
+    },
+    {
+      "id": "DB-11",
+      "title": "事件落库 seq 连续、类型齐全；批次 run_id 关联正确（直读 events 表）",
+      "pass": true,
+      "actual": "直读 events 表：run_id=1 共 159 条，seq 13→171 按写入序严格 +1 无缺号；类型计数 RUN_STARTED 1、DISPATCHED 10、PLAN_OK 10、MOVED 117、DWELL 10、TASK_DONE 10、RUN_STOPPED 1；run_id 为 NULL 的入队阶段事件 12 条（TASK_ENQUEUED 10 + TASK_REJECTED 2）",
+      "checks": [
+        {
+          "label": "run_id=1 的 159 条事件 seq 13→171 连续无缺号（按写入序 id 递增即 seq 递增）",
+          "pass": true,
+          "actual": "len=159 seq=13→171 contig=true"
+        },
+        {
+          "label": "类型计数与预期一致（DISPATCHED 10 / DWELL 10 / MOVED 117 / PLAN_OK 10 / RUN_STARTED 1 / RUN_STOPPED 1 / TASK_DONE 10）",
+          "pass": true,
+          "actual": "{\"RUN_STARTED\":1,\"DISPATCHED\":10,\"PLAN_OK\":10,\"MOVED\":117,\"DWELL\":10,\"TASK_DONE\":10,\"RUN_STOPPED\":1}"
+        },
+        {
+          "label": "run_id 为 NULL 的事件 12 条（入队 10 + 重复拒绝 2，入队时未开批次）",
+          "pass": true,
+          "actual": "noRun=12"
+        }
+      ]
+    },
+    {
+      "id": "DB-10",
+      "title": "POST /api/reset 只清内存态、不清历史库",
+      "pass": true,
+      "actual": "POST /api/reset → 200：会话态归零（tick 0、IDLE、queue 0、completedCount 0、stats.total 0 且 avgMs=null、obstacles []、events 仅 1 条 RESET）；历史库保留（/api/history stats.total 仍 10、records 10 条），表计数仅 events 多 1 条（172，即 RESET 事件本身）；runs 1、tasks 10、task_records 10 不变",
+      "checks": [
+        {
+          "label": "reset → 200 ok=true；state：tick=0、state=IDLE、queueSize=0、completedCount=0、stats.total=0、obstacles=[]、events=[RESET]",
+          "pass": true,
+          "actual": "{\"tick\":0,\"st\":\"IDLE\",\"q\":0,\"comp\":0,\"ev\":[\"RESET\"]}"
+        },
+        {
+          "label": "历史库不受影响：GET /api/history stats.total=10、records 10 条；表计数仅 events +1（172，RESET 一条）",
+          "pass": true,
+          "actual": "before={\"runs\":1,\"tasks\":10,\"task_records\":10,\"events\":171} after={\"runs\":1,\"tasks\":10,\"task_records\":10,\"events\":172} histTotal=10"
+        }
+      ]
+    },
+    {
+      "id": "DB-09",
+      "title": "重启持久化（同一库文件新建实例）：运行态归零、历史 10 条与统计保留",
+      "pass": true,
+      "actual": "进程 1 关闭后以同一库文件新建实例：/api/state 运行态归零（tick 0、IDLE、running false、queue 0、completedCount 0、会话 stats.total 0 / avgMs null、events []）；/api/history 仍返回 stats.total 10、totalMs 157000、10 条 DONE、1 个批次（QUEUE_EMPTY）；库表计数与重启前一致（runs 1 / tasks 10 / task_records 10 / events 172）",
+      "checks": [
+        {
+          "label": "重启后运行态归零：tick=0、running=false、state=IDLE、queueSize=0、completedCount=0、stats.total=0、avgMs=null、algorithm=bfs、events=[]",
+          "pass": true,
+          "actual": "{\"tick\":0,\"st\":\"IDLE\",\"q\":0,\"comp\":0,\"stats\":0,\"ev\":0}"
+        },
+        {
+          "label": "历史保留：/api/history stats.total=10、totalMs=157000、records 10 条 DONE、runs 1 条（QUEUE_EMPTY）；表计数与重启前一致",
+          "pass": true,
+          "actual": "stats={\"total\":10,\"done\":10,\"failed\":0,\"aborted\":0,\"totalTicks\":157,\"totalMs\":157000,\"avgMs\":15700,\"maxMs\":24000,\"minMs\":10000} recs=10 runs=1"
+        }
+      ]
+    },
+    {
+      "id": "DB-12",
+      "title": "库结构：4 表 4 索引、user_version=1、WAL、外键开启（直读 schema）",
+      "pass": true,
+      "actual": "直读库：表 4 张（events、runs、task_records、tasks），索引 4 个（idx_events_run_seq、idx_records_created、idx_records_status、idx_tasks_run），PRAGMA user_version=1、journal_mode=wal、应用连接 foreign_keys=1",
+      "checks": [
+        {
+          "label": "表 4 张：events、runs、task_records、tasks；索引 4 个",
+          "pass": true,
+          "actual": "tables=events,runs,task_records,tasks idx=idx_events_run_seq,idx_records_created,idx_records_status,idx_tasks_run"
+        },
+        {
+          "label": "PRAGMA user_version=1、journal_mode=wal、foreign_keys=1（应用连接）",
+          "pass": true,
+          "actual": "uv=1 jm=wal fk=1"
+        }
+      ]
+    },
+    {
+      "id": "DB-08",
+      "title": "清空历史必须先确认：缺 confirm → 400 CONFIRM_REQUIRED 且数据不变；{confirm:true} → 清空 4 表并重置自增",
+      "pass": true,
+      "actual": "缺 confirm / {confirm:false} / {confirm:\"true\"} → 均 400 CONFIRM_REQUIRED，历史仍 10 条不变；{confirm:true} → 200 cleared={runs:1, tasks:10, records:10, events:172}；随后 /api/history stats 全 0（avg/max/min 为 null）、records=[]、runs=[]，4 表计数均为 0",
+      "checks": [
+        {
+          "label": "无 confirm / confirm:false / confirm:\"true\" → 均 400 CONFIRM_REQUIRED，历史仍 10 条",
+          "pass": true,
+          "actual": "400/400/400 total=10"
+        },
+        {
+          "label": "{confirm:true} → 200 cleared={runs:1,tasks:10,records:10,events:172}",
+          "pass": true,
+          "actual": "{\"ok\":true,\"cleared\":{\"runs\":1,\"tasks\":10,\"records\":10,\"events\":172}}"
+        },
+        {
+          "label": "清空后 /api/history：stats 全 0（avg/max/min=null）、records=[]、runs=[]；4 表计数均为 0",
+          "pass": true,
+          "actual": "{\"runs\":0,\"tasks\":0,\"task_records\":0,\"events\":0}"
+        }
+      ]
+    },
+    {
+      "id": "DB-13",
+      "title": "库故障降级：写库失败后 /health db=\"error\"、历史接口 500 DB_ERROR、/api/state 与仿真继续",
+      "pass": true,
+      "actual": "关闭数据库连接后：POST /api/tasks 仍 200 入队成功（added=[\"T-AFTER\"]、queueSize=1，写库异常被 persister 捕获计数）；GET /health → db:\"error\"（其余字段正常）；GET /api/history、/api/history/records、/api/history/events、POST /api/history/clear 均 500 {ok:false, reason:\"DB_ERROR\"}；GET /api/state 仍 200，POST /api/run + /api/step 继续推进（tick1 → PLANNING，task=T-AFTER），仿真不被拖死",
+      "checks": [
+        {
+          "label": "库关闭前 state 正常（IDLE、queueSize 0）；关闭后内存入队仍成功：added=[\"T-AFTER\"]、queueSize=1（写库失败被吞掉，不抛给引擎）",
+          "pass": true,
+          "actual": "{\"a\":[\"T-AFTER\"],\"q\":1}"
+        },
+        {
+          "label": "/health → {ok:true, name:\"warehouse-sim\", version:\"1.0.0\", db:\"error\"}",
+          "pass": true,
+          "actual": "{\"ok\":true,\"name\":\"warehouse-sim\",\"version\":\"1.0.0\",\"db\":\"error\"}"
+        },
+        {
+          "label": "4 个历史接口全部 500 {ok:false, reason:\"DB_ERROR\"}",
+          "pass": true,
+          "actual": "{\"history\":{\"status\":500,\"reason\":\"DB_ERROR\"},\"records\":{\"status\":500,\"reason\":\"DB_ERROR\"},\"events\":{\"status\":500,\"reason\":\"DB_ERROR\"},\"clear\":{\"status\":500,\"reason\":\"DB_ERROR\"}}"
+        },
+        {
+          "label": "/api/state 仍 200 正常（queueSize=1、running=false）；/api/run + /api/step 仿真继续：tick1 → PLANNING、task=T-AFTER",
+          "pass": true,
+          "actual": "run=200 tick=1 state=PLANNING task=T-AFTER"
+        }
+      ]
+    }
+  ]
+}
