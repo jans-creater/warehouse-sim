@@ -1,0 +1,60 @@
+(node:31080) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  TC-B01-01  载入示例任务：12 条去重为 10 条
+PASS  TC-B01-02  队列顺序：高 3 → 中 4 → 低 3，同级按录入先后
+PASS  TC-B01-03  单条录入与默认优先级 normal
+PASS  TC-B01-04  重复任务（from→to 相同）：新优先级更高 → 提升原任务并前移；否则忽略
+PASS  TC-B01-05  队列容量边界：50 条满，第 51 条起拒收 QUEUE_FULL
+PASS  TC-B01-06  非法任务拒绝（INVALID_TASK）且不影响同批合法任务
+PASS  TC-B01-07  请求体异常：空 tasks / 非任务结构 / 非法 JSON → 400 INVALID_BODY
+PASS  TC-B01-08  空队列启动：/api/run 与 /api/auto 均 409 QUEUE_EMPTY
+PASS  TC-B01-09  load-sample 可选 sample：缺省仍 12→10；{sample:"multistop"} 载入 3 条带 stops 且重复再载入全判重；非法 sample → 400 INVALID_SAMPLE
+PASS  TC-B01-10  {sample:"multistop", cancel:true} 取消载入：只移除未派发的多站点任务、普通任务保留、重复取消幂等、运行中的当前多站点任务不受影响
+PASS  TC-B05-01  GET /api/config 返回 8 个常量 + 当前算法（默认 bfs）
+PASS  TC-B02-01  T-001 路径规划：12 点 / 11 步、四邻域相邻、全部可走、不穿货架
+PASS  TC-B02-02  切换 A* 后规划同一任务：11 步 / 12 点一致，记录 algorithm=astar
+PASS  TC-B02-03  规划失败 BLOCKED_START：起点在货架，回待命、记 FAILED、不崩溃
+PASS  TC-B02-04  无路可走 NO_PATH：封死终点 (0,11) 的两条入口后规划失败并记原因
+PASS  TC-B02-05  动态障碍非法格子与非法 op 全部 400 INVALID_CELL（含小车所在格）
+PASS  TC-B05-02  config/default.json 十二常量与 core/constants.js 冻结导出一致
+PASS  TC-B05-03  基准测定复跑 3 次（rc.2 基线）：plan/tick/落库开销均远小于 kStepMs=1000 ms，数值与原始输出一致
+PASS  TC-B05-04  双算法对比复跑 3 次（rc.2 基线）：路径总长 417 一致、explored 少 74.1%、成功率 100%
+PASS  TC-DOC-02  README 与实现一致性静态核对（脚本/路由/常量/文档链接）
+PASS  TC-B03-01  T-001 单任务逐 tick 状态流转：规划→执行→停靠→完成→待命，共 16 tick（记录 ticks=15）
+PASS  TC-B03-02  10 条示例任务按优先级全部跑完：167 tick、10 条 DONE、顺序与预期一致
+PASS  TC-E03-01  调度统计与手算一致：总 157.0 s / 平均 15.7 s / 最长 24.0 s / 最短 10.0 s
+PASS  TC-B03-04  状态冲突：运行中重复启动 409 ALREADY_RUNNING；未运行 stop / interrupt 409 NOT_RUNNING
+PASS  TC-B03-05  运行中 /api/stop：当前任务记 ABORTED（reason=ABORTED），stopReason=ABORTED，剩余任务留队列
+PASS  TC-B03-03  手动中断 /api/interrupt {reason:"MANUAL"}：当前任务记 ABORTED（ticks=5），下一 tick 自动派发下一任务，不重试
+PASS  TC-E03-02  统计含失败/中断记录：done 9 + aborted 1（totalTicks 147），以及 BLOCKED_START 失败单条（totalTicks 2），与手算一致
+PASS  TC-E05-01  动态障碍 → 避让 → 重规划绕行 → 完成：tick5 AVOIDING、tick6 REPLANNED 19 步/20 点、tick27 DONE
+PASS  TC-E05-02  动态障碍接口幂等：重复 add 不重复计数、remove 不存在格不报错、reset 清空障碍
+PASS  TC-B04-01  看板页面与静态资源：GET / 200、关键元素与按钮齐全、app.js 可访问
+PASS  TC-B04-02  看板两行文本与同一刻 /api/state 逐字一致（5 个冻结状态，无头 Chrome 实渲染 DOM）
+PASS  TC-B04-03  看板轮询与按钮接线静态核对（每 kRefreshMs 拉取 /api/state + /api/history；9 个动作全部映射接口）
+PASS  TC-B04-04  快照 currentTask：待命为 null；普通任务 {id,from,to,stops:[]}；多站点任务带 stops 数组；停表/重置后回 null
+PASS  TC-E02-01  多站点示例载入（3 条，途经 2/3/4 站）：全部受理，队列按优先级排序且 stops 顺序保留
+PASS  TC-E02-02  多站点任务 M-001 分段规划与到站停靠：39 点/38 步、到站 2/2、46 tick 完成
+PASS  TC-E02-03  多站点 BFS / A* 一致：同一任务均为 38 步 / 39 点、46 tick 完成，PLAN_OK 标注（astar…）
+PASS  TC-E02-04  非法 stops 一律 INVALID_TASK：非数组 / >4 站 / 越界 / 连续重复 / 首站即起点 / 末站即终点；合法任务照常入队
+PASS  TC-E01-01  自动调度 2 轮：一键启动、每轮 10 条自动重装、跑完自动停（ROUNDS_DONE，334 tick / 20 条 DONE）
+PASS  TC-E01-02  自动调度中途强制中止：/api/stop → ABORTED、当前任务记 ABORTED、批次 roundsDone=0
+PASS  DB-01  /health：{ok:true, name:"warehouse-sim", version:"1.0.0", db:"ok"}
+PASS  DB-02  入队即落库：载入示例后 tasks 10 行（run_id NULL）、events 12 行、无 runs/records
+PASS  DB-03  跑完 10 条全部落库：runs 1、task_records 10（DONE）、events 171；逐条 ticks/pathPoints 与预期一致
+PASS  DB-04  GET /api/history 总览：stats 汇总 + records（最近 20 条，id 倒序）+ runs（最近 10 个，id 倒序）
+PASS  DB-05  GET /api/history/records 分页：limit=2&offset=1 → total 10，返回 id 9、8（T-007、T-004）
+PASS  DB-06  历史记录过滤（status / taskId）与非法查询参数 → 400 INVALID_QUERY
+PASS  DB-07  GET /api/history/events：默认 50 条、runId 过滤、按 seq 升序、非法参数 400
+PASS  DB-11  事件落库 seq 连续、类型齐全；批次 run_id 关联正确（直读 events 表）
+PASS  DB-10  POST /api/reset 只清内存态、不清历史库
+PASS  DB-09  重启持久化（同一库文件新建实例）：运行态归零、历史 10 条与统计保留
+PASS  DB-12  库结构：4 表 4 索引、user_version=1、WAL、外键开启（直读 schema）
+PASS  DB-08  清空历史必须先确认：缺 confirm → 400 CONFIRM_REQUIRED 且数据不变；{confirm:true} → 清空 4 表并重置自增
+[history] database is not open
+[history/records] database is not open
+[history/events] database is not open
+[history/clear] database is not open
+PASS  DB-13  库故障降级：写库失败后 /health db="error"、历史接口 500 DB_ERROR、/api/state 与仿真继续
+
+TOTAL 52  PASS 52  FAIL 0
