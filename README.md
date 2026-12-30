@@ -8,7 +8,7 @@
 
 - 技术栈：Node.js 22（ESM）+ Express 5 + 原生 HTML/CSS/JS + `node:sqlite`（Node 内置）+ `node:test` + GitHub Actions
 - 零构建工具、零前端框架；`npm install` 只装一个包（Express），数据库不新增任何 npm 依赖
-- 当前状态：**候选版 V1.0.0-rc.2（2026-12-28 晚，提交09 重新冻结）**——核心模块、服务端 17 条路由、看板与 SQLite 历史台账、基准/对比脚本与 **113 例**单测（含 FR-E-02 多站点 16 例）；`FR-B-01~05` 与 `FR-E-01/02/03/05` 全部实现（`FR-E-04` 明确不做）；在 `v1.0.0-rc.1` 之上合入 12/28 晚看板交互补丁（PR #74/#75/#76：**「载入多站点」按钮可再点取消、点地图通道空格加/删动态障碍、快照 `currentTask` 与按当前任务画起终点/途经站编号、工具栏分组**）；隔离实例回归 **52 条 + 看板交互（无头 Chrome 实测点击）4 条 = 56 条全过**（失败 0）、真实服务按默认配置 167 s 跑完 10 条任务（167 tick、统计 157.0 s）、基准与双算法对比各复跑 3 次结论不变；提交05~09 文档包已成稿，标签 `v1.0.0-rc.2` 已于 12/28 打于提交09 合并后的 `main`（供 12/29 交叉互测；`v1.0.0-rc.1` 保留不移动）
+- 当前状态：**终版 V1.0.0（2026-12-30，提交11 最终交付候选包）**——核心模块、服务端 17 条路由、看板与 SQLite 历史台账、基准/对比脚本与 **113 例**单测（含 FR-E-02 多站点 16 例）；`FR-B-01~05` 与 `FR-E-01/02/03/05` 全部实现（`FR-E-04` 明确不做）；功能与 12/28 重新冻结的 `v1.0.0-rc.2` 一致（含看板交互补丁 PR #74/#75/#76：「载入多站点」按钮可再点取消、点地图通道空格加/删动态障碍、快照 `currentTask` 与按当前任务画起终点/途经站编号、工具栏分组），互测未触发代码整改；**连续 3 次回归全部通过**（单测 113/113、隔离实例 52/52、看板交互 4/4、真实服务 10 条 DONE、基准/对比各 3 次结论不变）；提交05~12 文档包已成稿，终版标签 `v1.0.0` 打于提交11 合并后的 `main`（`v1.0.0-rc.1`、`v1.0.0-rc.2` 保留不移动）
 
 ## 目录
 
@@ -73,22 +73,22 @@ npm run demo:multistop   # FR-E-02 多站点路线演示（3 条含途经站示�
 - 首次启动日志（实测）：
   ```text
   (node:62564) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-  [warehouse-sim v0.1.0] 已启动: http://localhost:3000/  （健康检查 /health）
+  [warehouse-sim v1.0.0] 已启动: http://localhost:3000/  （健康检查 /health）
   ```
-  `curl http://localhost:3000/health` → `{"ok":true,"name":"warehouse-sim","version":"0.1.0","db":"ok"}`。
+  `curl http://localhost:3000/health` → `{"ok":true,"name":"warehouse-sim","version":"1.0.0","db":"ok"}`。（日志与 `/health` 的版本号随 `package.json` 变化：12/21 工程基线时为 `v0.1.0`，终版为 `v1.0.0`；示例文本已按终版更新。）
 - `Ctrl+C` 会优雅关闭（清定时器、中止运行中的批次并收尾 `runs` 行、关库）；`data/runtime/` 已被 `.gitignore` 忽略，库文件不入仓库。
 - 完整首次运行记录（命令、输出、commit）见 [`docs/submissions/05-工程基线包/05-工程基线包.md`](docs/submissions/05-工程基线包/05-工程基线包.md)。
 
 ## 复现步骤（验收演示）
 
-> 提交09 实测环境：Windows 11 x64、Node `v22.23.4`、npm `10.9.9`、Chrome `159.0.8154.113`；数据取自代码基线 `v1.0.0-rc.2`（提交09 重新冻结，含 FR-E-02 与 12/28 晚看板交互补丁）。提交07 的历史截图与自测数据取自 `v0.1.0`（`4fa6ab1`），完整说明见 [`docs/submissions/07-可运行原型包/07-可运行原型包.md`](docs/submissions/07-可运行原型包/07-可运行原型包.md) §7；本轮测试材料见 [`docs/submissions/09-测试与优化包/09-测试与优化包.md`](docs/submissions/09-测试与优化包/09-测试与优化包.md)。
+> 终版实测环境（提交11，连续 3 次回归）：Windows 11 x64、Node `v22.23.4`、npm `10.9.9`、Chrome `159.0.8154.113`；终版 `v1.0.0` 的代码与 `v1.0.0-rc.2`（`de44f41`）一致，仅版本号与 README 版本示例更新（见 [`docs/submissions/11-最终交付候选包/连续3次回归记录.md`](docs/submissions/11-最终交付候选包/连续3次回归记录.md)）。提交07 的历史截图与自测数据取自 `v0.1.0`（`4fa6ab1`），完整说明见 [`docs/submissions/07-可运行原型包/07-可运行原型包.md`](docs/submissions/07-可运行原型包/07-可运行原型包.md) §7；提交09 测试材料见 [`docs/submissions/09-测试与优化包/09-测试与优化包.md`](docs/submissions/09-测试与优化包/09-测试与优化包.md)。
 
 ### 从零启动（约 1 分钟）
 
-1. 安装 Node.js ≥ 22.5；`git clone https://github.com/jans-creater/warehouse-sim.git && cd warehouse-sim`（或 `git checkout v1.0.0-rc.2`）。
+1. 安装 Node.js ≥ 22.5；`git clone https://github.com/jans-creater/warehouse-sim.git && cd warehouse-sim`（或 `git checkout v1.0.0`）。
 2. `npm install` → 约 10 s，仅安装 `express@5.3.0`。
 3. `npm test` → 预期 `tests 113 / pass 113 / fail 0`（约 1~5 s，随机器波动）。
-4. `npm start` → 终端出现 `ExperimentalWarning`（属正常提示）+ `[warehouse-sim v1.0.0-rc.2] 已启动: http://localhost:3000/`；浏览器打开 <http://localhost:3000/>；`curl http://localhost:3000/health` 返回 `{"ok":true,"name":"warehouse-sim","version":"1.0.0-rc.2","db":"ok"}`。
+4. `npm start` → 终端出现 `ExperimentalWarning`（属正常提示）+ `[warehouse-sim v1.0.0] 已启动: http://localhost:3000/`；浏览器打开 <http://localhost:3000/>；`curl http://localhost:3000/health` 返回 `{"ok":true,"name":"warehouse-sim","version":"1.0.0","db":"ok"}`。
 5. 需要清空历史时：点看板「清空历史」→ 原生 `confirm` → 确定；或 `curl -X POST http://localhost:3000/api/history/clear -H "Content-Type: application/json" -d '{"confirm":true}'`。
 
 ### 看板演示（验收路径）
@@ -223,6 +223,7 @@ warehouse-sim/
 - **基准测定**：[`docs/benchmark/基准测定-原始记录.md`](docs/benchmark/基准测定-原始记录.md)（`npm run sim` 原始输出）——单次 `plan()` 约 0.01 ms、单次 `tick()` 约 0.003 ms，远小于 `kStepMs=1000 ms`；落库开销约 0.4~0.5 ms/次。
 - **双算法对比**：[`docs/benchmark/双算法对比.md`](docs/benchmark/双算法对比.md)（`npm run compare` 原始输出）——同图 × 50 任务 × 3 次：路径总长一致（417 步）；平均 `explored` BFS 39.66 vs A* 10.26（少 74.1%）；成功率均 100%；`costMs` 在 0.0x ms/任务量级、轮间波动明显（文中已说明代价与适用场景）。
 - **12/28 复跑**：[`docs/benchmark/基准与对比复跑记录-20261228.md`](docs/benchmark/基准与对比复跑记录-20261228.md)——白天（`v1.0.0-rc.1`，`254b629`）与晚间（`v1.0.0-rc.2`，`de44f41`）各连跑 3 次，共 12 份原始输出（`复跑-20261228/` 与 `复跑-20261228-rc2/`）。rc.2 基线：`plan()` 0.0095~0.0124 ms、`tick()` 0.0029~0.0040 ms、落库 0.3754~0.4173 ms/次，均远小于 `kStepMs=1000 ms`；对比 3 次路径总长均 417、成功 150/150、`explored` 39.66 vs 10.26（少 74.1%）不变，`costMs` 倍率 0.41× / 0.45× / 0.72× 随宿主负载波动；与白天结论一致。
+- **v1.0.0 连续 3 次回归**：[`docs/submissions/11-最终交付候选包/连续3次回归记录.md`](docs/submissions/11-最终交付候选包/连续3次回归记录.md)——终版 `v1.0.0` 同一功能连续执行 3 次：`npm test` 3 次均 113/113、隔离回归 3 次均 52/52、看板交互 3 次均 4/4、真实服务 3 次均 167 tick / 10 条 DONE / 统计 157.0 s、基准与双算法对比各 3 次结论一致；原始输出在 `docs/submissions/11-最终交付候选包/evidence/`。
 - **隔离回归与看板交互**：提交09 隔离实例（临时库 + `kStepMs=1000` 手动 `POST /api/step` 推进）**52 条全过**（FR-B 01~05 28 条、FR-E 01/02/03/05 10 条、数据库 13 条、文档一致性 1 条；含 `load-sample` 多站点/取消 2 条与快照 `currentTask` 1 条）+ 无头 Chrome CDP **看板交互 4 条全过**（「载入多站点」按钮三态与徽标、点地图通道加/删障碍与货架/站台拒绝、运行中点击前方格避让→重规划→完成、按当前任务画起终点/途经站编号与工具栏三组同排）；逐条实际结果见 [`docs/submissions/09-测试与优化包/测试用例集.md`](docs/submissions/09-测试与优化包/测试用例集.md)。
 
 ## 三周节点与仓库产物
@@ -238,9 +239,9 @@ warehouse-sim/
 | 提交07 | 12/23 三 | 可运行原型包（原型 V0.1） | `docs/submissions/07-可运行原型包/`、截图/录屏 | — |
 | 提交08 | 12/24 四 | 周报2 + 中期成果包（原型 V0.2、设计文档 V2、自测报告、完成矩阵、整改清单、最后一周计划、PPT） | `docs/submissions/08-周报2与中期成果包/`、`docs/design/系统设计文档V2.md` | `v0.2.0`（12/23 已打） |
 | 提交09 | 12/28 一 | 测试与优化包（候选 V1.0、互测方案、56 条回归 + 113 例单测、基准复跑） | `docs/submissions/09-测试与优化包/`、`docs/benchmark/` | `v1.0.0-rc.2`（12/28 晚重新冻结；`v1.0.0-rc.1` 保留） |
-| 提交10 | 12/29 二 | 交叉互测报告包 | `docs/submissions/10-交叉互测报告包/` | — |
-| 提交11 | 12/30 三 | 最终交付候选包 | `docs/submissions/11-最终交付候选包/` | `v1.0.0` |
-| 提交12 | 12/31 四 | 课程最终成果包（终期答辩） | `docs/submissions/12-课程最终成果包/` | `v1.0.1`（如整改） |
+| 提交10 | 12/29 二（12/30 整理入包） | 交叉互测报告包（互测方案、模拟互测记录 3+3 组、缺陷清单与整改回复） | `docs/submissions/10-交叉互测报告包/` | — |
+| 提交11 | 12/30 三 | 最终交付候选包（终版 + 连续 3 次回归 + 答辩 PPT 终稿 + 演示脚本） | `docs/submissions/11-最终交付候选包/` | `v1.0.0`（12/30 已打） |
+| 提交12 | 12/31 四 | 课程最终成果包（周报3、三份报告定稿、最终设计文档、答辩记录） | `docs/submissions/12-课程最终成果包/` | `v1.0.1`（如整改；无代码整改则终版仍为 `v1.0.0`） |
 
 完整逐日排期见 [`docs/plan/三周排期与提交清单.md`](docs/plan/三周排期与提交清单.md)，提交台账见 [`docs/submissions/README.md`](docs/submissions/README.md)。
 
@@ -249,7 +250,7 @@ warehouse-sim/
 - **Issues**（22 个：提交 12 + 功能 8 + 明确不做 2，分布在 3 个 Milestone）：<https://github.com/jans-creater/warehouse-sim/issues>
 - **Pull requests**（全部改动经 PR 合并，`main` 禁止直推）：<https://github.com/jans-creater/warehouse-sim/pulls>
 - **Actions**（每个 PR 自动跑 `npm test`）：<https://github.com/jans-creater/warehouse-sim/actions>
-- **Tags / Releases**（`v0.1.0` → `v0.2.0` → `v1.0.0-rc.1` → `v1.0.0-rc.2` → `v1.0.0` → `v1.0.1`）：<https://github.com/jans-creater/warehouse-sim/tags>
+- **Tags / Releases**（`v0.1.0` → `v0.2.0` → `v1.0.0-rc.1` → `v1.0.0-rc.2` → `v1.0.0`）：<https://github.com/jans-creater/warehouse-sim/tags>
 - 分支命名：`feat/<scope>`、`fix/<scope>`、`docs/<scope>`、`chore/<scope>`；PR 描述写 `Closes #编号`（或 `Refs #编号`），CI `test` 绿后 **Squash merge**（保持线性历史），合并后删分支。
 
 ## 开发规范与流程
@@ -258,7 +259,7 @@ warehouse-sim/
 - 分支命名：`feat/fr-b-01-task-queue`、`fix/queue-dedup`、`docs/submission-05`；生命周期尽量短，合并后即删。
 - 提交信息：Conventional Commits，`feat(queue): 任务入队去重与容量上限`，一个提交只做一件事。
 - 每个功能点对应一个 Issue（含验收标准），PR 描述里写 `Closes #编号`。
-- 版本标签：`v0.1.0`（提交05）→ `v0.2.0`（提交08）→ `v1.0.0-rc.1`（提交09 首次冻结，保留）→ `v1.0.0-rc.2`（提交09 重新冻结，含看板交互补丁）→ `v1.0.0`（提交11/12）。
+- 版本标签：`v0.1.0`（提交05）→ `v0.2.0`（提交08）→ `v1.0.0-rc.1`（提交09 首次冻结，保留）→ `v1.0.0-rc.2`（提交09 重新冻结，含看板交互补丁，保留）→ `v1.0.0`（提交11/12 终版）。
 - 详见 [`docs/plan/git工作流.md`](docs/plan/git工作流.md)。
 
 ## 文档索引
@@ -284,6 +285,9 @@ warehouse-sim/
 | [`docs/submissions/07-可运行原型包/`](docs/submissions/07-可运行原型包/) | 提交07 成稿：可运行原型 V0.1 说明、基础功能自测表（22 条）、3 张运行截图、测试日志、已知问题、功能完成度统计、更新后的 README 与复现步骤 |
 | [`docs/submissions/08-周报2与中期成果包/`](docs/submissions/08-周报2与中期成果包/) | 提交08 成稿：周报2、原型 V0.2 说明、自测报告、功能完成矩阵、提交记录、整改清单、最后一周计划、答辩 PPT（7 页） |
 | [`docs/submissions/09-测试与优化包/`](docs/submissions/09-测试与优化包/) | 提交09 成稿（rc.2 重做）：互测方案、测试用例集（隔离 52 条 + 看板交互 4 条 + 真实服务/演示 4 条 + 单测 113 例）、互测检查单、测试环境与数据说明、预期结果、回归自测记录、候选 V1.0 冻结说明、外出互测记录表 3 份、evidence 原始证据 |
+| [`docs/submissions/10-交叉互测报告包/`](docs/submissions/10-交叉互测报告包/) | 提交10：交叉互测报告（互测方案、模拟互测 3+3 组记录、缺陷清单与整改回复、个人贡献） |
+| [`docs/submissions/11-最终交付候选包/`](docs/submissions/11-最终交付候选包/) | 提交11：终版 v1.0.0 说明、缺陷整改闭环表、连续 3 次回归记录与原始证据、演示脚本、答辩 PPT 终稿、个人贡献 |
+| [`docs/submissions/12-课程最终成果包/`](docs/submissions/12-课程最终成果包/) | 提交12：周报3、最终成果索引、个人贡献说明（全周期）、答辩问题及修改记录 |
 | [`docs/benchmark/基准与对比复跑记录-20261228.md`](docs/benchmark/基准与对比复跑记录-20261228.md) | 基准测定与双算法对比各 3 次复跑汇总（rc.1 与 rc.2 两次基线共 12 份原始输出、波动解读） |
 
 ## AI 使用声明
