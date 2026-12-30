@@ -59,7 +59,7 @@ test('GET /health：{ok:true, name, version, db:"ok"}', async () => {
   try {
     const res = await s.api('GET', '/health');
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { ok: true, name: 'warehouse-sim', version: '1.0.0-rc.2', db: 'ok' });
+    assert.deepEqual(res.body, { ok: true, name: 'warehouse-sim', version: '1.0.0', db: 'ok' });
   } finally {
     await s.close();
   }
